@@ -1,8 +1,8 @@
 'use client';
 
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import { useGame } from '@/context/GameContext';
-import { Heart, RefreshCw, Trophy, ShieldAlert, Swords, HelpCircle, Lock, Check, Volume2, VolumeX } from 'lucide-react';
+import { Heart, RefreshCw, Trophy, ShieldAlert, HelpCircle, Lock, Check, Volume2, VolumeX } from 'lucide-react';
 import { SemaphoreCharacter } from './SemaphoreCharacter';
 import questionsData from '@/data/questions.json';
 
@@ -37,7 +37,14 @@ const STAGE_CONFIGS = [
   { stageId: 'stage8', name: 'Vượt chướng ngại vật Semaphore', badgeId: 'badge_tutin', targetGearId: 'shoes_black', targetGearName: 'Giày da nghi thức đen bóng' }
 ];
 
-const TOWER_STAGES: StageChallenge[] = (questionsData as any[]).map((q) => {
+interface RawQuestion {
+  num: number;
+  question: string;
+  options: string[];
+  correct_idx: number;
+}
+
+const TOWER_STAGES: StageChallenge[] = (questionsData as unknown as RawQuestion[]).map((q) => {
   let stageIdx = 0;
   const qIdx = q.num - 1;
   if (qIdx < 10) stageIdx = 0;
@@ -71,13 +78,26 @@ const TOWER_STAGES: StageChallenge[] = (questionsData as any[]).map((q) => {
   };
 });
 
+const getPlayerLevelAndTitle = (clearedCount: number) => {
+  if (clearedCount >= 65) return { level: 5, title: 'Chỉ Huy Siêu Cấp', color: 'text-amber-500' };
+  if (clearedCount >= 45) return { level: 4, title: 'Kiếm Sĩ Điện Quang', color: 'text-emerald-500' };
+  if (clearedCount >= 25) return { level: 3, title: 'Chiến Sĩ Ánh Sáng', color: 'text-blue-500' };
+  if (clearedCount >= 10) return { level: 2, title: 'Đội Viên Bay Lượn', color: 'text-pink-500' };
+  return { level: 1, title: 'Tân Binh', color: 'text-slate-500' };
+};
+
 export const RunnerGame: React.FC = () => {
-  const { completeStageWithScore, goToStage, resetGame, equippedGear } = useGame();
+  const { completeStageWithScore, goToStage } = useGame();
   const viewportRef = React.useRef<HTMLDivElement>(null);
 
   // Khởi chạy game ngay lập tức
   const [gameState, setGameState] = useState<'playing' | 'fighting' | 'complete' | 'gameover'>('playing');
   const [shuffledStages, setShuffledStages] = useState<StageChallenge[]>([]);
+  const [transitionState, setTransitionState] = useState<'none' | 'descending' | 'walking' | 'jumping' | 'climbing'>('none');
+  const [transitionTargetFloor, setTransitionTargetFloor] = useState<number>(0);
+  const [transitionProgress, setTransitionProgress] = useState<number>(0);
+  const [levelUpInfo, setLevelUpInfo] = useState<{ show: boolean, level: number, title: string } | null>(null);
+  const prevLevelRef = React.useRef<number>(1);
   const [towerSizes, setTowerSizes] = useState<number[]>(Array(15).fill(5)); // 15 tháp tổng 76 tầng
   const [currentFloorIdx, setCurrentFloorIdx] = useState(0); // 0 đến 21
   const [clearedFloors, setClearedFloors] = useState<number[]>([]);
@@ -89,7 +109,12 @@ export const RunnerGame: React.FC = () => {
   const effectsCtxRef = React.useRef<AudioContext | null>(null);
   const musicIntervalRef = React.useRef<NodeJS.Timeout | null>(null);
   const [isMusicPlaying, setIsMusicPlaying] = useState(false);
-  const [userMuted, setUserMuted] = useState(false);
+  const [userMuted, setUserMuted] = useState<boolean>(() => {
+    if (typeof window !== 'undefined') {
+      return localStorage.getItem('doi_vien_music_muted') === 'true';
+    }
+    return false;
+  });
 
   // Trạng thái modal câu hỏi
   const [showQuestion, setShowQuestion] = useState(false);
@@ -100,120 +125,83 @@ export const RunnerGame: React.FC = () => {
   const [fightPhase, setFightPhase] = useState<'none' | 'dash' | 'clash' | 'victory' | 'knockback'>('none');
   const [clashText, setClashText] = useState('BINH!');
 
-  // Tải ngẫu nhiên câu hỏi & cấu trúc tháp khi mount, dọn dẹp âm thanh khi unmount
-  useEffect(() => {
-    handleStartGame();
-    // Đọc trạng thái tắt tiếng trước đó từ localStorage
-    const savedMuted = localStorage.getItem('doi_vien_music_muted') === 'true';
-    setUserMuted(savedMuted);
-
-    return () => {
-      if (musicIntervalRef.current) {
-        clearInterval(musicIntervalRef.current);
-      }
-      if (audioCtxRef.current) {
-        try {
-          audioCtxRef.current.close();
-        } catch (e) {}
-      }
-      if (effectsCtxRef.current) {
-        try {
-          effectsCtxRef.current.close();
-        } catch (e) {}
-      }
-    };
-  }, []);
-
   // Trình phát âm thanh giả lập (Reused AudioContext to prevent browser memory leaks)
-  const playSound = (type: 'whistle' | 'jump' | 'hit' | 'success' | 'complete' | 'cac' | 'tung') => {
+  const playSound = useCallback((type: 'whistle' | 'jump' | 'hit' | 'success' | 'complete' | 'cac' | 'tung') => {
     try {
-      const AudioContextClass = window.AudioContext || (window as any).webkitAudioContext;
+      const AudioContextClass = window.AudioContext || (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
       if (!AudioContextClass) return;
       
       if (!effectsCtxRef.current) {
         effectsCtxRef.current = new AudioContextClass();
       }
       const ctx = effectsCtxRef.current;
-      
-      if (ctx.state === 'suspended') {
-        ctx.resume();
-      }
-      
       const time = ctx.currentTime;
+      
       const osc = ctx.createOscillator();
       const gain = ctx.createGain();
       osc.connect(gain);
       gain.connect(ctx.destination);
-
+      
+      if (userMuted) return;
+      
       if (type === 'whistle') {
-        osc.type = 'sawtooth';
-        osc.frequency.setValueAtTime(800, time);
-        osc.frequency.setValueAtTime(950, time + 0.1);
-        gain.gain.setValueAtTime(0.08, time);
-        gain.gain.exponentialRampToValueAtTime(0.01, time + 0.3);
-        osc.start(time);
-        osc.stop(time + 0.3);
-      } else if (type === 'jump') {
+        // High-pitched referee whistle sound (2 tones alternating quickly)
         osc.type = 'sine';
-        osc.frequency.setValueAtTime(220, time);
-        osc.frequency.exponentialRampToValueAtTime(880, time + 0.35);
-        gain.gain.setValueAtTime(0.12, time);
-        gain.gain.exponentialRampToValueAtTime(0.01, time + 0.35);
+        osc.frequency.setValueAtTime(1200, time);
+        osc.frequency.setValueAtTime(1400, time + 0.08);
+        osc.frequency.setValueAtTime(1200, time + 0.16);
+        gain.gain.setValueAtTime(0.08, time);
+        gain.gain.exponentialRampToValueAtTime(0.001, time + 0.35);
         osc.start(time);
         osc.stop(time + 0.35);
-      } else if (type === 'hit') {
-        osc.type = 'sawtooth';
-        osc.frequency.setValueAtTime(140, time);
-        osc.frequency.linearRampToValueAtTime(70, time + 0.25);
-        gain.gain.setValueAtTime(0.22, time);
-        gain.gain.exponentialRampToValueAtTime(0.01, time + 0.25);
-        osc.start(time);
-        osc.stop(time + 0.25);
-      } else if (type === 'success') {
+      } else if (type === 'jump') {
+        // Classic retro jump sound (ascending pitch sweep)
         osc.type = 'triangle';
-        osc.frequency.setValueAtTime(523.25, time);
-        osc.frequency.setValueAtTime(659.25, time + 0.1);
-        osc.frequency.setValueAtTime(783.99, time + 0.2);
-        gain.gain.setValueAtTime(0.1, time);
-        gain.gain.exponentialRampToValueAtTime(0.01, time + 0.45);
+        osc.frequency.setValueAtTime(150, time);
+        osc.frequency.exponentialRampToValueAtTime(800, time + 0.18);
+        gain.gain.setValueAtTime(0.06, time);
+        gain.gain.exponentialRampToValueAtTime(0.001, time + 0.18);
+        osc.start(time);
+        osc.stop(time + 0.18);
+      } else if (type === 'hit') {
+        // Punch/stomp sound (noise thud + low pitch bent sine)
+        osc.type = 'sawtooth';
+        osc.frequency.setValueAtTime(180, time);
+        osc.frequency.linearRampToValueAtTime(40, time + 0.12);
+        gain.gain.setValueAtTime(0.12, time);
+        gain.gain.exponentialRampToValueAtTime(0.001, time + 0.12);
+        osc.start(time);
+        osc.stop(time + 0.12);
+      } else if (type === 'success') {
+        // Chime for correct answer (arpeggio of notes)
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(523.25, time); // C5
+        osc.frequency.setValueAtTime(659.25, time + 0.08); // E5
+        osc.frequency.setValueAtTime(783.99, time + 0.16); // G5
+        osc.frequency.setValueAtTime(1046.50, time + 0.24); // C6
+        gain.gain.setValueAtTime(0.08, time);
+        gain.gain.exponentialRampToValueAtTime(0.001, time + 0.45);
         osc.start(time);
         osc.stop(time + 0.45);
       } else if (type === 'complete') {
-        osc.type = 'sine';
-        const notes = [523, 587, 659, 698, 784, 880, 988, 1046];
-        notes.forEach((freq, idx) => {
-          osc.frequency.setValueAtTime(freq, time + idx * 0.08);
-        });
-        gain.gain.setValueAtTime(0.12, time);
-        gain.gain.exponentialRampToValueAtTime(0.01, time + 1.0);
+        // Fanfare for level completed
+        osc.type = 'triangle';
+        osc.frequency.setValueAtTime(392.00, time); // G4
+        osc.frequency.setValueAtTime(523.25, time + 0.12); // C5
+        osc.frequency.setValueAtTime(659.25, time + 0.24); // E5
+        osc.frequency.setValueAtTime(783.99, time + 0.36); // G5
+        gain.gain.setValueAtTime(0.08, time);
+        gain.gain.exponentialRampToValueAtTime(0.001, time + 0.7);
         osc.start(time);
-        osc.stop(time + 1.0);
+        osc.stop(time + 0.7);
       } else if (type === 'cac') {
-        // Crisp marching snare click using filtered White Noise
-        const bufferSize = ctx.sampleRate * 0.08;
-        const buffer = ctx.createBuffer(1, bufferSize, ctx.sampleRate);
-        const data = buffer.getChannelData(0);
-        for (let i = 0; i < bufferSize; i++) {
-          data[i] = Math.random() * 2 - 1;
-        }
-        const noise = ctx.createBufferSource();
-        noise.buffer = buffer;
-        
-        const filter = ctx.createBiquadFilter();
-        filter.type = 'bandpass';
-        filter.frequency.setValueAtTime(1200, time);
-        filter.Q.setValueAtTime(3, time);
-        
-        const noiseGain = ctx.createGain();
-        noise.connect(filter);
-        filter.connect(noiseGain);
-        noiseGain.connect(ctx.destination);
-        
-        noiseGain.gain.setValueAtTime(0.04, time);
-        noiseGain.gain.exponentialRampToValueAtTime(0.001, time + 0.08);
-        
-        noise.start(time);
-        noise.stop(time + 0.08);
+        // Snare-like cắc drum sound (mid-high sweep)
+        osc.type = 'sawtooth';
+        osc.frequency.setValueAtTime(600, time);
+        gain.gain.setValueAtTime(0.04, time);
+        gain.gain.exponentialRampToValueAtTime(0.001, time + 0.08);
+        osc.start(time);
+        osc.stop(time + 0.08);
       } else if (type === 'tung') {
         // Deep booming bass drum thud
         osc.type = 'sine';
@@ -224,20 +212,20 @@ export const RunnerGame: React.FC = () => {
         osc.start(time);
         osc.stop(time + 0.25);
       }
-    } catch (e) {}
-  };
+    } catch {}
+  }, [userMuted]);
 
   // Bật nhạc nền hành khúc Đội TNTP Việt Nam (Cùng nhau ta đi lên)
   const startMusic = () => {
     try {
-      const AudioContextClass = window.AudioContext || (window as any).webkitAudioContext;
+      const AudioContextClass = window.AudioContext || (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
       if (!AudioContextClass) return;
 
       if (musicIntervalRef.current) {
         clearInterval(musicIntervalRef.current);
       }
       if (audioCtxRef.current) {
-        try { audioCtxRef.current.close(); } catch (e) {}
+        try { audioCtxRef.current.close(); } catch {}
       }
       
       const ctx = new AudioContextClass();
@@ -372,7 +360,7 @@ export const RunnerGame: React.FC = () => {
     if (audioCtxRef.current) {
       try {
         audioCtxRef.current.close();
-      } catch (e) {}
+      } catch {}
       audioCtxRef.current = null;
     }
     setIsMusicPlaying(false);
@@ -380,17 +368,8 @@ export const RunnerGame: React.FC = () => {
     localStorage.setItem('doi_vien_music_muted', 'true');
   };
 
-  // Đồng bộ Stage với HUD của GameLayout
-  useEffect(() => {
-    if (gameState === 'playing' || gameState === 'fighting') {
-      goToStage(1); // Giữ ở stage 1 khi đang chơi để không bị nhảy sang Certificate (stage 9)
-    } else if (gameState === 'gameover') {
-      goToStage(0);
-    }
-  }, [gameState]);
-
   // Khởi động game, tạo lâu đài ngẫu nhiên & trộn câu hỏi
-  const handleStartGame = () => {
+  const handleStartGame = useCallback(() => {
     // 1. Phân chia ngẫu nhiên 76 tầng vào 15 tháp (tổng 76 tầng)
     const baseSizes = Array(15).fill(5);
     const randomSixIdx = Math.floor(Math.random() * 15);
@@ -411,9 +390,101 @@ export const RunnerGame: React.FC = () => {
     setSelectedOptionIdx(null);
     setShowHint(false);
     playSound('whistle');
-  };
+  }, [playSound]);
+
+  // Tải ngẫu nhiên câu hỏi & cấu trúc tháp khi mount, dọn dẹp âm thanh khi unmount
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      handleStartGame();
+    }, 0);
+
+    return () => {
+      clearTimeout(timer);
+      if (musicIntervalRef.current) {
+        clearInterval(musicIntervalRef.current);
+      }
+      if (audioCtxRef.current) {
+        try {
+          audioCtxRef.current.close();
+        } catch {}
+      }
+      if (effectsCtxRef.current) {
+        try {
+          effectsCtxRef.current.close();
+        } catch {}
+      }
+    };
+  }, [handleStartGame]);
+
+  // Theo dõi số tầng đã vượt qua để kích hoạt Lên cấp Bảo Bối
+  useEffect(() => {
+    const { level: currentLvl, title: currentTitle } = getPlayerLevelAndTitle(clearedFloors.length);
+    if (clearedFloors.length > 0 && currentLvl > prevLevelRef.current) {
+      prevLevelRef.current = currentLvl;
+      setLevelUpInfo({ show: true, level: currentLvl, title: currentTitle });
+      playSound('complete');
+      setTimeout(() => {
+        setLevelUpInfo(null);
+      }, 2500);
+    }
+  }, [clearedFloors.length, playSound]);
+
+  // Đồng bộ Stage với HUD của GameLayout
+  useEffect(() => {
+    if (gameState === 'playing' || gameState === 'fighting') {
+      goToStage(1); // Giữ ở stage 1 khi đang chơi để không bị nhảy sang Certificate (stage 9)
+    } else if (gameState === 'gameover') {
+      goToStage(0);
+    }
+  }, [gameState, goToStage]);
 
   const activeChallenge = shuffledStages[currentFloorIdx];
+
+  // Vòng lặp chạy bộ và bật nhảy đạp quái Mario
+  useEffect(() => {
+    if (transitionState === 'none') return;
+
+    if (transitionState === 'descending') {
+      const timer = setTimeout(() => {
+        setTransitionState('walking');
+        setTransitionProgress(0);
+      }, 500);
+      return () => clearTimeout(timer);
+    }
+
+    if (transitionState === 'walking' || transitionState === 'jumping') {
+      const interval = setInterval(() => {
+        setTransitionProgress((prev) => {
+          const next = prev + 3;
+          if (next >= 100) {
+            clearInterval(interval);
+            setTransitionState('climbing');
+            return 100;
+          }
+          if (next >= 35 && next < 65) {
+            setTransitionState('jumping');
+          } else {
+            setTransitionState('walking');
+          }
+          // Phát âm thanh khi đạp quái tại điểm gặp nhau 50%
+          if (next >= 50 && prev < 50) {
+            playSound('hit');
+          }
+          return next;
+        });
+      }, 30);
+      return () => clearInterval(interval);
+    }
+
+    if (transitionState === 'climbing') {
+      const timer = setTimeout(() => {
+        setTransitionState('none');
+        setCurrentFloorIdx(transitionTargetFloor);
+        setGameState('playing');
+      }, 500);
+      return () => clearTimeout(timer);
+    }
+  }, [transitionState, transitionTargetFloor, playSound]);
 
   // Nhấp thách đấu tầng
   const handleFloorClick = (floorIdx: number) => {
@@ -476,8 +547,18 @@ export const RunnerGame: React.FC = () => {
                 setFightPhase('none');
 
                 if (currentFloorIdx < shuffledStages.length - 1) {
-                  setCurrentFloorIdx(prev => prev + 1);
-                  setGameState('playing');
+                  const currentTower = getTowerAndLevel(currentFloorIdx).tower;
+                  const nextFloor = currentFloorIdx + 1;
+                  const nextTower = getTowerAndLevel(nextFloor).tower;
+
+                  if (nextTower !== currentTower) {
+                    setGameState('fighting'); // lock input
+                    setTransitionTargetFloor(nextFloor);
+                    setTransitionState('descending');
+                  } else {
+                    setCurrentFloorIdx(nextFloor);
+                    setGameState('playing');
+                  }
                 } else {
                   playSound('complete');
                   setGameState('complete');
@@ -532,7 +613,7 @@ export const RunnerGame: React.FC = () => {
   };
 
   // Xác định tháp và tầng tương ứng từ chỉ số toàn cục (0-21)
-  const getTowerAndLevel = (globalIdx: number) => {
+  const getTowerAndLevel = useCallback((globalIdx: number) => {
     let currentIdx = globalIdx;
     for (let i = 0; i < towerSizes.length; i++) {
       if (currentIdx < towerSizes[i]) {
@@ -541,10 +622,10 @@ export const RunnerGame: React.FC = () => {
       currentIdx -= towerSizes[i];
     }
     return { tower: 0, level: 0 };
-  };
+  }, [towerSizes]);
 
   // Tính toán tọa độ hiển thị người que tuyệt đối (X in px, Y in px) tính từ đáy cỏ
-  const TOWER_X_POSITIONS = Array.from({ length: towerSizes.length }, (_, i) => 220 + i * 180);
+  const TOWER_X_POSITIONS = React.useMemo(() => Array.from({ length: towerSizes.length }, (_, i) => 220 + i * 180), [towerSizes]);
 
   const getCoordinates = (globalIdx: number | 'base', offset: 'left' | 'right' | 'center' = 'center') => {
     if (globalIdx === 'base') {
@@ -574,13 +655,41 @@ export const RunnerGame: React.FC = () => {
         behavior: 'smooth'
       });
     }
-  }, [currentFloorIdx, shuffledStages, towerSizes]);
+  }, [currentFloorIdx, shuffledStages, getTowerAndLevel, TOWER_X_POSITIONS]);
 
-  // Vị trí hiển thị Blue Cadet
+  // Vị trí hiển thị Blue Cadet (Doraemon)
   let bluePos = getCoordinates('base');
-  let bluePose: 'idle' | 'punch' | 'kick' | 'victory' | 'hurt' = 'idle';
+  let bluePose: 'idle' | 'punch' | 'kick' | 'victory' | 'hurt' | 'walk' | 'jump' = 'idle';
 
-  if (gameState === 'playing') {
+  if (transitionState !== 'none') {
+    if (transitionState === 'descending') {
+      const currentTower = getTowerAndLevel(currentFloorIdx).tower;
+      const towerX = TOWER_X_POSITIONS[currentTower] + 30;
+      bluePos = { x: towerX, y: 72 };
+      bluePose = 'jump';
+    } else if (transitionState === 'walking') {
+      const currentTower = getTowerAndLevel(currentFloorIdx).tower;
+      const nextTower = getTowerAndLevel(transitionTargetFloor).tower;
+      const startX = TOWER_X_POSITIONS[currentTower] + 30;
+      const endX = TOWER_X_POSITIONS[nextTower] + 30;
+      const currentX = startX + (endX - startX) * (transitionProgress / 100);
+      bluePos = { x: currentX, y: 72 };
+      bluePose = 'walk';
+    } else if (transitionState === 'jumping') {
+      const currentTower = getTowerAndLevel(currentFloorIdx).tower;
+      const nextTower = getTowerAndLevel(transitionTargetFloor).tower;
+      const startX = TOWER_X_POSITIONS[currentTower] + 30;
+      const endX = TOWER_X_POSITIONS[nextTower] + 30;
+      const currentX = startX + (endX - startX) * (transitionProgress / 100);
+      const jumpProgress = (transitionProgress - 35) / 30;
+      const jumpY = 72 + Math.sin(jumpProgress * Math.PI) * 45;
+      bluePos = { x: currentX, y: jumpY };
+      bluePose = 'jump';
+    } else if (transitionState === 'climbing') {
+      bluePos = getCoordinates(transitionTargetFloor, 'center');
+      bluePose = 'idle';
+    }
+  } else if (gameState === 'playing') {
     if (clearedFloors.length === 0) {
       bluePos = getCoordinates('base');
       bluePose = 'idle';
@@ -594,7 +703,7 @@ export const RunnerGame: React.FC = () => {
       bluePose = 'idle';
     } else if (fightPhase === 'clash') {
       bluePos = getCoordinates(currentFloorIdx, 'right');
-      bluePose = Math.random() > 0.5 ? 'punch' : 'kick';
+      bluePose = currentFloorIdx % 2 === 0 ? 'punch' : 'kick';
     } else if (fightPhase === 'victory') {
       bluePos = getCoordinates(currentFloorIdx, 'center');
       bluePose = 'victory';
@@ -608,15 +717,54 @@ export const RunnerGame: React.FC = () => {
   }
 
   // Khung vẽ người que (SVG) với kỹ thuật Outline viền đen hoạt hình cực sạch
+  const renderMonster = (x: number, isSquished: boolean, opacity: number) => {
+    return (
+      <div 
+        className="absolute pointer-events-none transition-all duration-75 z-20"
+        style={{ 
+          left: `${x}px`, 
+          bottom: '64px',
+          width: '32px',
+          height: isSquished ? '8px' : '32px',
+          opacity: opacity,
+          transformOrigin: 'bottom center'
+        }}
+      >
+        <svg width="100%" height="100%" viewBox="0 0 32 32">
+          {!isSquished ? (
+            <>
+              <circle cx="16" cy="16" r="12" fill="#ef4444" stroke="#1e293b" strokeWidth="2" />
+              <polygon points="8,6 12,2 16,6" fill="#ef4444" stroke="#1e293b" strokeWidth="1.5" />
+              <polygon points="16,6 20,2 24,6" fill="#ef4444" stroke="#1e293b" strokeWidth="1.5" />
+              <circle cx="12" cy="14" r="3" fill="#ffffff" />
+              <circle cx="12" cy="14" r="1" fill="#000000" />
+              <circle cx="20" cy="14" r="3" fill="#ffffff" />
+              <circle cx="20" cy="14" r="1" fill="#000000" />
+              <line x1="8" y1="9" x2="14" y2="11" stroke="#1e293b" strokeWidth="1.8" />
+              <line x1="24" y1="9" x2="18" y2="11" stroke="#1e293b" strokeWidth="1.8" />
+              <path d="M 12 22 Q 16 19 20 22" stroke="#1e293b" strokeWidth="2" fill="none" />
+            </>
+          ) : (
+            <>
+              <ellipse cx="16" cy="28" rx="15" ry="3" fill="#ef4444" stroke="#1e293b" strokeWidth="1.5" />
+              <ellipse cx="10" cy="28" rx="3" ry="1" fill="#ffffff" />
+              <ellipse cx="22" cy="28" rx="3" ry="1" fill="#ffffff" />
+            </>
+          )}
+        </svg>
+      </div>
+    );
+  };
+
   const renderStickman = (
     color: string, 
-    pose: 'idle' | 'punch' | 'kick' | 'victory' | 'hurt' | 'flyaway', 
+    pose: 'idle' | 'punch' | 'kick' | 'victory' | 'hurt' | 'flyaway' | 'walk' | 'jump',
     isPlayer = false, 
     semaphoreAngles?: [number, number],
     size = 62
   ) => {
-    const strokeWidth = 3;
-    const outlineWidth = 6.5;
+    const strokeWidth = 3.5;
+    const outlineWidth = 7;
     const outlineColor = '#1e293b';
 
     let head = { cx: 60, cy: 38 };
@@ -667,6 +815,14 @@ export const RunnerGame: React.FC = () => {
       rHand = { x: 65, y: 25 };
       lFoot = { x: 35, y: 110 };
       rFoot = { x: 65, y: 105 };
+    } else if (pose === 'walk') {
+      lHand = { x: neck.x - 12, y: neck.y + 16 };
+      rHand = { x: neck.x + 12, y: neck.y + 16 };
+    } else if (pose === 'jump') {
+      lFoot = { x: pelvis.x - 8, y: pelvis.y + 20 };
+      rFoot = { x: pelvis.x + 8, y: pelvis.y + 20 };
+      lHand = { x: neck.x - 22, y: neck.y - 10 };
+      rHand = { x: neck.x + 22, y: neck.y - 10 };
     }
 
     if (semaphoreAngles) {
@@ -677,10 +833,14 @@ export const RunnerGame: React.FC = () => {
       rHand = { x: neck.x + armLength * Math.sin(radR), y: neck.y - armLength * Math.cos(radR) };
     }
 
-    const hasScarf = isPlayer && (equippedGear.scarf === 'scarf_silk' || clearedFloors.length > 0);
-    const hasHat = isPlayer && (equippedGear.hat === 'hat_calo_gold' || clearedFloors.length > 1);
-    const hasGloves = isPlayer && (equippedGear.gloves === 'gloves_white' || clearedFloors.length > 5);
-    const hasShoes = isPlayer && (equippedGear.shoes === 'shoes_black' || clearedFloors.length > 7);
+    const { level: currentLvl } = getPlayerLevelAndTitle(clearedFloors.length);
+    const headColor = isPlayer ? '#1e40af' : '#dc2626';
+    const faceColor = '#ffffff';
+
+    const hasBambooCopter = isPlayer && currentLvl >= 2;
+    const hasShrinkRay = isPlayer && currentLvl >= 3;
+    const hasElectroSword = isPlayer && currentLvl >= 4;
+    const hasCrown = isPlayer && currentLvl >= 5;
 
     return (
       <svg 
@@ -689,97 +849,122 @@ export const RunnerGame: React.FC = () => {
         viewBox="0 0 120 130" 
         className={`transition-all duration-300 ${pose === 'flyaway' ? 'animate-spin opacity-0 scale-50' : ''}`}
       >
-        {/* VẼ OUTLINE ĐƯỜNG VIỀN ĐEN BÊN DƯỚI (DÀY 6.5PX) */}
-        <line x1={neck.x} y1={neck.y} x2={pelvis.x} y2={pelvis.y} stroke={outlineColor} strokeWidth={outlineWidth} strokeLinecap="round" />
-        <line x1={neck.x} y1={neck.y + 5} x2={lHand.x} y2={lHand.y} stroke={outlineColor} strokeWidth={outlineWidth} strokeLinecap="round" />
-        <line x1={neck.x} y1={neck.y + 5} x2={rHand.x} y2={rHand.y} stroke={outlineColor} strokeWidth={outlineWidth} strokeLinecap="round" />
-        <line x1={pelvis.x} y1={pelvis.y} x2={lFoot.x} y2={lFoot.y} stroke={outlineColor} strokeWidth={outlineWidth} strokeLinecap="round" />
-        <line x1={pelvis.x} y1={pelvis.y} x2={rFoot.x} y2={rFoot.y} stroke={outlineColor} strokeWidth={outlineWidth} strokeLinecap="round" />
+        {/* Torso Outline */}
+        <line x1={neck.x} y1={neck.y} x2={pelvis.x} y2={pelvis.y} stroke={outlineColor} strokeWidth={14} strokeLinecap="round" />
 
-        {/* VẼ ĐƯỜNG MÀU CHÍNH ĐÈ LÊN TRÊN (MÀU XANH/ĐỎ RỘNG 3PX) */}
-        <line x1={neck.x} y1={neck.y} x2={pelvis.x} y2={pelvis.y} stroke={color} strokeWidth={strokeWidth} strokeLinecap="round" />
-        <line x1={neck.x} y1={neck.y + 5} x2={lHand.x} y2={lHand.y} stroke={color} strokeWidth={strokeWidth} strokeLinecap="round" />
-        <line x1={neck.x} y1={neck.y + 5} x2={rHand.x} y2={rHand.y} stroke={color} strokeWidth={strokeWidth} strokeLinecap="round" />
-        <line x1={pelvis.x} y1={pelvis.y} x2={lFoot.x} y2={lFoot.y} stroke={color} strokeWidth={strokeWidth} strokeLinecap="round" />
-        <line x1={pelvis.x} y1={pelvis.y} x2={rFoot.x} y2={rFoot.y} stroke={color} strokeWidth={strokeWidth} strokeLinecap="round" />
+        {/* Left Leg Group */}
+        <g className={pose === 'walk' ? 'animate-walk-leg-l' : ''} style={{ transformOrigin: `${pelvis.x}px ${pelvis.y}px` }}>
+          <line x1={pelvis.x} y1={pelvis.y} x2={lFoot.x} y2={lFoot.y} stroke={outlineColor} strokeWidth={outlineWidth} strokeLinecap="round" />
+          <line x1={pelvis.x} y1={pelvis.y} x2={lFoot.x} y2={lFoot.y} stroke={headColor} strokeWidth={strokeWidth} strokeLinecap="round" />
+          <ellipse cx={lFoot.x} cy={lFoot.y} rx={5.5} ry={4} fill="#ffffff" stroke={outlineColor} strokeWidth={1.2} />
+        </g>
 
-        {/* Đầu Đội Viên */}
-        <circle cx={head.cx} cy={head.cy} r={11} fill="#fed7aa" stroke={outlineColor} strokeWidth={3.5} />
+        {/* Right Leg Group */}
+        <g className={pose === 'walk' ? 'animate-walk-leg-r' : ''} style={{ transformOrigin: `${pelvis.x}px ${pelvis.y}px` }}>
+          <line x1={pelvis.x} y1={pelvis.y} x2={rFoot.x} y2={rFoot.y} stroke={outlineColor} strokeWidth={outlineWidth} strokeLinecap="round" />
+          <line x1={pelvis.x} y1={pelvis.y} x2={rFoot.x} y2={rFoot.y} stroke={headColor} strokeWidth={strokeWidth} strokeLinecap="round" />
+          <ellipse cx={rFoot.x} cy={rFoot.y} rx={5.5} ry={4} fill="#ffffff" stroke={outlineColor} strokeWidth={1.2} />
+        </g>
 
-        {/* Vẽ cờ Semaphore nếu ở câu đố Semaphore */}
-        {semaphoreAngles && (
+        {/* Left Arm Group */}
+        <g className={pose === 'walk' ? 'animate-walk-arm-l' : ''} style={{ transformOrigin: `${neck.x}px ${neck.y + 5}px` }}>
+          <line x1={neck.x} y1={neck.y + 5} x2={lHand.x} y2={lHand.y} stroke={outlineColor} strokeWidth={outlineWidth} strokeLinecap="round" />
+          <line x1={neck.x} y1={neck.y + 5} x2={lHand.x} y2={lHand.y} stroke={headColor} strokeWidth={strokeWidth} strokeLinecap="round" />
+          <circle cx={lHand.x} cy={lHand.y} r={4.5} fill="#ffffff" stroke={outlineColor} strokeWidth={1.2} />
+          {hasShrinkRay && (
+            <g>
+              <rect x={lHand.x - 7} y={lHand.y - 2.5} width={9} height={5} rx={1} fill="#3b82f6" stroke={outlineColor} strokeWidth={1} transform={`rotate(-15, ${lHand.x}, ${lHand.y})`} />
+              <polygon points={`${lHand.x+2},${lHand.y-4.5} ${lHand.x+7},${lHand.y-6.5} ${lHand.x+7},${lHand.y+1.5} ${lHand.x+2},${lHand.y-0.5}`} fill="#f59e0b" stroke={outlineColor} strokeWidth={1} />
+              <polygon points={`${lHand.x+7},${lHand.y-6.5} ${lHand.x+19},${lHand.y-10} ${lHand.x+19},${lHand.y+5} ${lHand.x+7},${lHand.y+1.5}`} fill="rgba(253, 224, 71, 0.35)" />
+            </g>
+          )}
+        </g>
+
+        {/* Right Arm Group */}
+        <g className={pose === 'walk' ? 'animate-walk-arm-r' : ''} style={{ transformOrigin: `${neck.x}px ${neck.y + 5}px` }}>
+          <line x1={neck.x} y1={neck.y + 5} x2={rHand.x} y2={rHand.y} stroke={outlineColor} strokeWidth={outlineWidth} strokeLinecap="round" />
+          <line x1={neck.x} y1={neck.y + 5} x2={rHand.x} y2={rHand.y} stroke={headColor} strokeWidth={strokeWidth} strokeLinecap="round" />
+          <circle cx={rHand.x} cy={rHand.y} r={4.5} fill="#ffffff" stroke={outlineColor} strokeWidth={1.2} />
+          {hasElectroSword && (
+            <g>
+              <line x1={rHand.x} y1={rHand.y} x2={rHand.x + 18} y2={rHand.y - 18} stroke="#eab308" strokeWidth="3.5" strokeLinecap="round" className="animate-pulse" />
+              <line x1={rHand.x} y1={rHand.y} x2={rHand.x + 18} y2={rHand.y - 18} stroke="#ffffff" strokeWidth="1.2" strokeLinecap="round" />
+              <rect x={rHand.x + 1} y={rHand.y - 4} width={5} height={3} rx={0.5} fill="#3b82f6" stroke={outlineColor} strokeWidth={1} transform={`rotate(-45, ${rHand.x}, ${rHand.y})`} />
+            </g>
+          )}
+        </g>
+
+        {/* Torso Blue Body Overlay */}
+        <line x1={neck.x} y1={neck.y} x2={pelvis.x} y2={pelvis.y} stroke={headColor} strokeWidth={11} strokeLinecap="round" />
+
+        {/* White Belly */}
+        <ellipse cx={neck.x} cy={(neck.y + pelvis.y) / 2 + 1} rx={5} ry={6} fill="#ffffff" />
+        
+        {/* Magic Pocket */}
+        <path d={`M ${neck.x - 4} ${(neck.y + pelvis.y) / 2 + 2} A 4 4 0 0 0 ${neck.x + 4} ${(neck.y + pelvis.y) / 2 + 2} Z`} fill="none" stroke={outlineColor} strokeWidth={0.8} />
+
+        {/* Red Collar */}
+        <rect x={neck.x - 7} y={neck.y - 2} width={14} height={3.5} rx={1} fill="#ef4444" stroke={outlineColor} strokeWidth={1.2} />
+
+        {/* Bell */}
+        <circle cx={neck.x} cy={neck.y + 3.5} r={2.8} fill="#f59e0b" stroke={outlineColor} strokeWidth={1.2} />
+        <line x1={neck.x - 2} y1={neck.y + 3} x2={neck.x + 2} y2={neck.y + 3} stroke={outlineColor} strokeWidth={0.8} />
+        <circle cx={neck.x} cy={neck.y + 4.5} r={0.8} fill={outlineColor} />
+
+        {/* Doraemon Head */}
+        <circle cx={head.cx} cy={head.cy} r={12} fill={headColor} stroke={outlineColor} strokeWidth={3} />
+        
+        {/* White Face */}
+        <circle cx={head.cx} cy={head.cy + 1.5} r={9.5} fill={faceColor} />
+
+        {/* Eyes */}
+        <ellipse cx={head.cx - 3.2} cy={head.cy - 3.5} rx={2.8} ry={4.2} fill="#ffffff" stroke={outlineColor} strokeWidth={1.2} />
+        <ellipse cx={head.cx + 3.2} cy={head.cy - 3.5} rx={2.8} ry={4.2} fill="#ffffff" stroke={outlineColor} strokeWidth={1.2} />
+
+        {/* Pupils */}
+        {pose === 'hurt' || pose === 'flyaway' ? (
           <>
-            {(() => {
-              const renderFlag = (handX: number, handY: number, angleDeg: number, side: number) => {
-                const rad = (angleDeg * Math.PI) / 180;
-                const dx = Math.sin(rad);
-                const dy = -Math.cos(rad);
-                
-                const px = Math.cos(rad);
-                const py = Math.sin(rad);
-                
-                const poleLength = 22;
-                const baseLength = 3;
-                const flagSize = 16;
-                
-                const tipX = handX + poleLength * dx;
-                const tipY = handY + poleLength * dy;
-                
-                const baseX = handX + baseLength * dx;
-                const baseY = handY + baseLength * dy;
-                
-                const x3 = baseX + side * flagSize * px;
-                const y3 = baseY + side * flagSize * py;
-                const x4 = tipX + side * flagSize * px;
-                const y4 = tipY + side * flagSize * py;
-                
-                const pointsSquare = `${baseX},${baseY} ${x3},${y3} ${x4},${y4} ${tipX},${tipY}`;
-                const pointsRed = `${baseX},${baseY} ${x3},${y3} ${tipX},${tipY}`;
-                const pointsYellow = `${x3},${y3} ${x4},${y4} ${tipX},${tipY}`;
-                
-                return (
-                  <g key={side}>
-                    {/* Cán cờ gỗ */}
-                    <line x1={handX} y1={handY} x2={tipX} y2={tipY} stroke="#f59e0b" strokeWidth="3" strokeLinecap="round" />
-                    
-                    {/* Hai nửa đỏ và vàng của cờ Semaphore */}
-                    <polygon points={pointsRed} fill="#ef4444" />
-                    <polygon points={pointsYellow} fill="#eab308" />
-                    
-                    {/* Viền đen bao quanh lá cờ để nhìn rõ ràng */}
-                    <polygon points={pointsSquare} fill="none" stroke="#1e293b" strokeWidth="1.5" strokeLinejoin="round" />
-                  </g>
-                );
-              };
-
-              return (
-                <>
-                  {renderFlag(lHand.x, lHand.y, semaphoreAngles[0], -1)}
-                  {renderFlag(rHand.x, rHand.y, semaphoreAngles[1], 1)}
-                </>
-              );
-            })()}
+            <path d={`M ${head.cx - 4.7} ${head.cy - 5} L ${head.cx - 1.7} ${head.cy - 2} M ${head.cx - 1.7} ${head.cy - 5} L ${head.cx - 4.7} ${head.cy - 2}`} stroke={outlineColor} strokeWidth={1.2} />
+            <path d={`M ${head.cx + 1.7} ${head.cy - 5} L ${head.cx + 4.7} ${head.cy - 2} M ${head.cx + 4.7} ${head.cy - 5} L ${head.cx + 1.7} ${head.cy - 2}`} stroke={outlineColor} strokeWidth={1.2} />
+          </>
+        ) : (
+          <>
+            <ellipse cx={head.cx - 1.8} cy={head.cy - 3.5} rx={0.8} ry={1.5} fill="#000000" />
+            <ellipse cx={head.cx + 1.8} cy={head.cy - 3.5} rx={0.8} ry={1.5} fill="#000000" />
           </>
         )}
 
-        {/* Trang phục mở khóa */}
-        {hasScarf && (
-          <polygon points={`${neck.x-4},${neck.y+3} ${neck.x+4},${neck.y+3} ${neck.x},${neck.y+18}`} fill="#ef4444" stroke="#b91c1c" strokeWidth="1" />
+        {/* Nose */}
+        <circle cx={head.cx} cy={head.cy + 1} r={1.8} fill="#ef4444" stroke={outlineColor} strokeWidth={1} />
+        <circle cx={head.cx - 0.5} cy={head.cy + 0.5} r={0.5} fill="#ffffff" />
+
+        {/* Whiskers */}
+        <line x1={head.cx - 2} y1={head.cy + 2.5} x2={head.cx - 7} y2={head.cy + 1.5} stroke={outlineColor} strokeWidth={0.8} />
+        <line x1={head.cx - 2} y1={head.cy + 3.7} x2={head.cx - 7.5} y2={head.cy + 3.7} stroke={outlineColor} strokeWidth={0.8} />
+        <line x1={head.cx - 2} y1={head.cy + 4.9} x2={head.cx - 7} y2={head.cy + 5.9} stroke={outlineColor} strokeWidth={0.8} />
+        
+        <line x1={head.cx + 2} y1={head.cy + 2.5} x2={head.cx + 7} y2={head.cy + 1.5} stroke={outlineColor} strokeWidth={0.8} />
+        <line x1={head.cx + 2} y1={head.cy + 3.7} x2={head.cx + 7.5} y2={head.cy + 3.7} stroke={outlineColor} strokeWidth={0.8} />
+        <line x1={head.cx + 2} y1={head.cy + 4.9} x2={head.cx + 7} y2={head.cy + 5.9} stroke={outlineColor} strokeWidth={0.8} />
+
+        {/* Mouth */}
+        <path d={`M ${head.cx - 6} ${head.cy + 3.5} Q ${head.cx} ${head.cy + 7.5} ${head.cx + 6} ${head.cy + 3.5}`} stroke={outlineColor} strokeWidth={1.2} fill="none" />
+        <line x1={head.cx} y1={head.cy + 2.8} x2={head.cx} y2={head.cy + 5.5} stroke={outlineColor} strokeWidth={1} />
+
+        {/* Bamboo Copter */}
+        {hasBambooCopter && (
+          <g>
+            <line x1={head.cx} y1={head.cy - 11} x2={head.cx} y2={head.cy - 20} stroke="#f59e0b" strokeWidth="2.5" />
+            <line x1={head.cx - 10} y1={head.cy - 20} x2={head.cx + 10} y2={head.cy - 20} stroke="#eab308" strokeWidth="3" strokeLinecap="round" className="animate-propeller-spin" style={{ transformOrigin: `${head.cx}px ${head.cy - 20}px` }} />
+          </g>
         )}
-        {hasHat && (
-          <polygon points={`${head.cx-9},${head.cy-10} ${head.cx+9},${head.cy-11} ${head.cx+4},${head.cy-21} ${head.cx-6},${head.cy-20}`} fill="#16a34a" stroke="#fbbf24" strokeWidth="1.5" />
-        )}
-        {hasGloves && (
-          <>
-            <circle cx={lHand.x} cy={lHand.y} r={4} fill="#ffffff" stroke={outlineColor} strokeWidth="1.2" />
-            <circle cx={rHand.x} cy={rHand.y} r={4} fill="#ffffff" stroke={outlineColor} strokeWidth="1.2" />
-          </>
-        )}
-        {hasShoes && (
-          <>
-            <ellipse cx={lFoot.x} cy={lFoot.y} rx={5.5} ry={3} fill="#1e293b" stroke={outlineColor} strokeWidth="1.2" />
-            <ellipse cx={rFoot.x} cy={rFoot.y} rx={5.5} ry={3} fill="#1e293b" stroke={outlineColor} strokeWidth="1.2" />
-          </>
+
+        {/* Crown */}
+        {hasCrown && (
+          <g>
+            <polygon points={`${head.cx - 6},${head.cy - 11} ${head.cx - 8},${head.cy - 19} ${head.cx - 2},${head.cy - 14} ${head.cx},${head.cy - 21} ${head.cx + 2},${head.cy - 14} ${head.cx + 8},${head.cy - 19} ${head.cx + 6},${head.cy - 11}`} fill="#f59e0b" stroke={outlineColor} strokeWidth={1.2} />
+            <ellipse cx={head.cx} cy={head.cy - 5} rx={16} ry={6} fill="none" stroke="rgba(245, 158, 11, 0.4)" strokeWidth="1.5" className="animate-ping" style={{ transformOrigin: `${head.cx}px ${head.cy - 5}px` }} />
+          </g>
         )}
       </svg>
     );
@@ -837,6 +1022,8 @@ export const RunnerGame: React.FC = () => {
           <div className="flex items-center space-x-4 bg-white/80 dark:bg-slate-800/80 backdrop-blur px-4 py-2 rounded-2xl border border-border/40 pointer-events-auto shadow-sm font-black text-xs uppercase text-primary">
             <span>Đội viên: <strong className="text-blue-600 text-sm">{playerScore} XP</strong></span>
             <span className="text-slate-300">|</span>
+            <span>Cấp: <strong className="text-pink-600">{getPlayerLevelAndTitle(clearedFloors.length).level} ({getPlayerLevelAndTitle(clearedFloors.length).title})</strong></span>
+            <span className="text-slate-300">|</span>
             <span className="text-emerald-600">Tháp {clearedFloors.length}/{shuffledStages.length} Tầng</span>
           </div>
         </div>
@@ -851,6 +1038,42 @@ export const RunnerGame: React.FC = () => {
         <style dangerouslySetInnerHTML={{__html: `
           .no-scrollbar::-webkit-scrollbar {
             display: none;
+          }
+          .animate-propeller-spin {
+            animation: propeller-spin 0.18s linear infinite;
+          }
+          @keyframes propeller-spin {
+            0% { transform: scaleX(1); }
+            50% { transform: scaleX(0); }
+            100% { transform: scaleX(1); }
+          }
+          .animate-walk-leg-l {
+            animation: walk-leg-l 0.45s ease-in-out infinite;
+          }
+          .animate-walk-leg-r {
+            animation: walk-leg-r 0.45s ease-in-out infinite;
+          }
+          @keyframes walk-leg-l {
+            0%, 100% { transform: rotate(-25deg); }
+            50% { transform: rotate(25deg); }
+          }
+          @keyframes walk-leg-r {
+            0%, 100% { transform: rotate(25deg); }
+            50% { transform: rotate(-25deg); }
+          }
+          .animate-walk-arm-l {
+            animation: walk-arm-l 0.45s ease-in-out infinite;
+          }
+          .animate-walk-arm-r {
+            animation: walk-arm-r 0.45s ease-in-out infinite;
+          }
+          @keyframes walk-arm-l {
+            0%, 100% { transform: rotate(18deg); }
+            50% { transform: rotate(-18deg); }
+          }
+          @keyframes walk-arm-r {
+            0%, 100% { transform: rotate(-18deg); }
+            50% { transform: rotate(18deg); }
           }
         `}} />
         {/* Thế giới game có chiều rộng tuyệt đối cố định để cuộn */}
@@ -1057,6 +1280,24 @@ export const RunnerGame: React.FC = () => {
         </div>
       )}
 
+      {/* QUÁI VẬT MARIO DI CHUYỂN NỀN CỎ */}
+      {(transitionState === 'walking' || transitionState === 'jumping') && (() => {
+        const currentTower = getTowerAndLevel(currentFloorIdx).tower;
+        const nextTower = getTowerAndLevel(transitionTargetFloor).tower;
+        const startX = TOWER_X_POSITIONS[currentTower] + 30;
+        const endX = TOWER_X_POSITIONS[nextTower] + 30;
+        const midX = (startX + endX) / 2;
+        let transitionMonsterX = 0;
+        if (transitionProgress < 50) {
+          const progressFactor = transitionProgress / 50;
+          transitionMonsterX = (endX - 20) - ((endX - 20) - midX) * progressFactor;
+        } else {
+          transitionMonsterX = midX;
+        }
+        const monsterOpacity = transitionProgress < 50 ? 1 : Math.max(0, 1 - (transitionProgress - 50) / 45);
+        return renderMonster(transitionMonsterX, transitionProgress >= 50, monsterOpacity);
+      })()}
+
       {/* BLUE CADET GLIDING CONTAINER */}
       {shuffledStages.length > 0 && (
         <div 
@@ -1180,6 +1421,31 @@ export const RunnerGame: React.FC = () => {
       )}
 
       {/* TOWER COMPLETE MODAL */}
+      {/* POPUP CHÚC MỪNG LÊN CẤP BẢO BỐI */}
+      {levelUpInfo && (
+        <div className="absolute inset-0 bg-slate-950/70 backdrop-blur-md z-50 flex items-center justify-center p-4 animate-fade-in">
+          <div className="w-full max-w-sm bg-gradient-to-b from-slate-900 via-slate-900 to-blue-950 border-2 border-amber-500 rounded-3xl p-6 shadow-[0_0_30px_rgba(245,158,11,0.5)] text-center space-y-4 animate-scale-in">
+            <span className="text-[10px] bg-amber-500/10 text-amber-500 border border-amber-500/20 px-3 py-1 rounded-full font-black uppercase tracking-wider">LÊN CẤP BẢO BỐI!</span>
+            <div className="flex justify-center py-2 animate-bounce">
+              <Trophy className="w-16 h-16 text-amber-400 drop-shadow-[0_0_10px_rgba(245,158,11,0.6)]" />
+            </div>
+            <div className="space-y-1">
+              <h3 className="text-xl font-black text-white uppercase tracking-tight">Cấp {levelUpInfo.level}</h3>
+              <p className="text-sm font-extrabold text-blue-400">{levelUpInfo.title}</p>
+            </div>
+            <p className="text-[11px] text-slate-300 leading-normal">
+              Doraemon đã mở khóa và trang bị bảo bối mới:<br />
+              <strong className="text-amber-300">
+                {levelUpInfo.level === 2 && 'Chong Chóng Tre (Bay Lướt)'}
+                {levelUpInfo.level === 3 && 'Đèn Pin Thu Nhỏ (Làm Yếu Quái)'}
+                {levelUpInfo.level === 4 && 'Kiếm Điện Quang (Công Kích Cực Hạn)'}
+                {levelUpInfo.level === 5 && 'Vương Miện Chỉ Huy (Vô Địch Thiên Hạ)'}
+              </strong>
+            </p>
+          </div>
+        </div>
+      )}
+
       {gameState === 'complete' && (
         <div className="absolute inset-0 bg-background/90 backdrop-blur z-50 flex flex-col items-center justify-center text-center p-4 animate-fade-in">
           <div className="w-full max-w-sm bg-card border border-border/50 rounded-3xl p-6 shadow-2xl space-y-4 animate-scale-in">
