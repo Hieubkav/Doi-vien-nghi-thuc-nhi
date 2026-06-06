@@ -1,321 +1,424 @@
 'use client';
 
-import React, { useState } from 'react';
-import { useGame, STAGES, BADGES } from '@/context/GameContext';
-import { StageSuccessModal } from './StageSuccessModal';
-import { ArrowRight, HelpCircle, Check, AlertCircle, ArrowUp } from 'lucide-react';
-
-interface Step {
-  id: string;
-  text: string;
-  order: number; // Thứ tự đúng (1-5)
-  hint: string;
-}
-
-const CORRECT_STEPS: Step[] = [
-  { id: 'step_gap', text: 'Gấp xếp dải khăn quàng (gấp xếp nếp dọc từ dưới lên)', order: 1, hint: 'Cần xếp nếp dải khăn cho gọn trước khi đặt lên vai nhé!' },
-  { id: 'step_dat', text: 'Đặt khăn lên vai (dựng cổ áo lên, đặt khăn vào cổ)', order: 2, hint: 'Sau khi xếp nếp, hãy đặt khăn lên vai dưới cổ áo dựng thẳng.' },
-  { id: 'step_so', text: 'So hai đầu khăn (so hai đầu khăn cho bằng nhau)', order: 3, hint: 'Nhớ so hai đầu khăn bằng nhau trước khi tiến hành thắt nút.' },
-  { id: 'step_that', text: 'Thắt nút khăn (vắt vạt trái lên vạt phải, luồn từ dưới lên thắt nút)', order: 4, hint: 'Thắt nút bằng cách luồn vạt trái qua vạt phải.' },
-  { id: 'step_chinh', text: 'Chỉnh khăn ngay ngắn (bẻ cổ áo xuống, chỉnh nút khăn và vạt khăn cân đối)', order: 5, hint: 'Bước cuối cùng luôn là bẻ cổ áo và cân chỉnh vạt khăn cho ngay ngắn!' }
-];
+import React, { useState, useEffect } from 'react';
+import { useGame, STAGES } from '@/context/GameContext';
+import { GameHUD } from './GameHUD';
+import { HelpCircle, Check, AlertCircle, Sparkles } from 'lucide-react';
 
 export const KhangQuangGame: React.FC = () => {
-  const { completeStage, goToStage } = useGame();
-  const [selectedSteps, setSelectedSteps] = useState<Step[]>([]);
-  const [availableSteps, setAvailableSteps] = useState<Step[]>(() =>
-    [...CORRECT_STEPS].sort(() => Math.random() - 0.5) // Trộn ngẫu nhiên
-  );
+  const { completeStageWithScore, setTransitionalState } = useGame();
   
-  // Trắc nghiệm phụ
-  const [quizAnswer, setQuizAnswer] = useState<number | null>(null);
-  const [showResult, setShowResult] = useState(false);
-  const [isSuccess, setIsSuccess] = useState(false);
-  const [tryCount, setTryCount] = useState(1);
-  const [feedback, setFeedback] = useState('');
-  const [showModal, setShowModal] = useState(false);
+  // Trạng thái chơi game
+  const [currentStep, setCurrentStep] = useState(1); // 1 to 6
+  const [score, setScore] = useState(1000);
+  const [timeRemaining, setTimeRemaining] = useState(40);
+  const [errors, setErrors] = useState(0);
+  const [rank, setRank] = useState<'S' | 'A' | 'B' | 'C'>('S');
+  const [isGameOver, setIsGameOver] = useState(false);
+  const [feedback, setFeedback] = useState('Bước 1: Nhấp vào cổ áo của bạn đội viên để bẻ dựng đứng lên.');
 
-  const activeStage = STAGES.find(s => s.id === 'stage1')!;
-  const badge = BADGES[activeStage.badgeId];
+  // Các biến phụ phục vụ tương tác kéo thả
+  const [collarFoldedUp, setCollarFoldedUp] = useState(false);
+  const [scarfFoldedClicks, setScarfFoldedClicks] = useState(0); // Cần nhấp 3 lần để xếp nếp
+  const [scarfPosition, setScarfPosition] = useState<'table' | 'neck'>('table');
+  const [scarfLengthsEqual, setScarfLengthsEqual] = useState(false);
+  const [leftVatPull, setLeftVatPull] = useState(0); // Lực kéo vạt trái (0-100)
+  const [rightVatPull, setRightVatPull] = useState(0); // Lực kéo vạt phải (0-100)
+  const [scarfTied, setScarfTied] = useState(false);
+  const [collarFoldedDown, setCollarFoldedDown] = useState(false);
 
-  // Di chuyển thẻ từ hàng dưới lên hàng trên
-  const handleSelectStep = (step: Step) => {
-    if (selectedSteps.length >= 5) return;
-    setSelectedSteps([...selectedSteps, step]);
-    setAvailableSteps(availableSteps.filter(s => s.id !== step.id));
-    setFeedback('');
-  };
+  const maxTime = 40;
 
-  // Trả thẻ từ hàng trên về hàng dưới
-  const handleRemoveStep = (step: Step) => {
-    setSelectedSteps(selectedSteps.filter(s => s.id !== step.id));
-    setAvailableSteps([...availableSteps, step]);
-    setFeedback('');
-  };
+  // Tính Rank dựa trên điểm số hiện tại
+  useEffect(() => {
+    if (score >= 950) setRank('S');
+    else if (score >= 800) setRank('A');
+    else if (score >= 600) setRank('B');
+    else setRank('C');
+  }, [score]);
 
-  // Kiểm tra thứ tự
-  const handleCheckOrder = () => {
-    if (selectedSteps.length < 5) {
-      setFeedback('Vui lòng xếp đủ cả 5 bước nhé!');
+  // Bộ đếm thời gian
+  useEffect(() => {
+    if (isGameOver || timeRemaining <= 0) {
+      if (timeRemaining <= 0 && !isGameOver) {
+        handleTimeout();
+      }
       return;
     }
 
-    let isCorrect = true;
-    for (let i = 0; i < selectedSteps.length; i++) {
-      if (selectedSteps[i].order !== i + 1) {
-        isCorrect = false;
-        // Gợi ý cho lỗi sai đầu tiên
-        setFeedback(`Gợi ý: ${CORRECT_STEPS[i].hint}`);
-        break;
-      }
-    }
+    const timer = setInterval(() => {
+      setTimeRemaining(prev => {
+        // Mỗi giây trừ 10 điểm tốc độ (nếu quá thời gian vàng 10s đầu)
+        if (prev <= 30) {
+          setScore(s => Math.max(100, s - 10));
+        }
+        return prev - 1;
+      });
+    }, 1000);
 
-    if (isCorrect) {
-      setFeedback('Chính xác! Thứ tự các bước thắt khăn quàng đỏ đã hoàn toàn đúng.');
-      setIsSuccess(true);
-    } else {
-      setTryCount(prev => prev + 1);
+    return () => clearInterval(timer);
+  }, [timeRemaining, isGameOver]);
+
+  const handleTimeout = () => {
+    setIsGameOver(true);
+    setFeedback('Hết thời gian! Bạn chưa thắt kịp khăn rồi. Hãy thử thách lại!');
+  };
+
+  const playSynthesizedSound = (type: 'success' | 'click' | 'error' | 'complete') => {
+    try {
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      const AudioContext = window.AudioContext || (window as any).webkitAudioContext;
+      if (!AudioContext) return;
+      const ctx = new AudioContext();
+      
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      
+      if (type === 'success') {
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(400, ctx.currentTime);
+        osc.frequency.setValueAtTime(600, ctx.currentTime + 0.1);
+        gain.gain.setValueAtTime(0.1, ctx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.01, ctx.currentTime + 0.25);
+        osc.start();
+        osc.stop(ctx.currentTime + 0.25);
+      } else if (type === 'click') {
+        osc.type = 'triangle';
+        osc.frequency.setValueAtTime(250, ctx.currentTime);
+        gain.gain.setValueAtTime(0.08, ctx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.01, ctx.currentTime + 0.08);
+        osc.start();
+        osc.stop(ctx.currentTime + 0.08);
+      } else if (type === 'error') {
+        osc.type = 'sawtooth';
+        osc.frequency.setValueAtTime(180, ctx.currentTime);
+        osc.frequency.linearRampToValueAtTime(100, ctx.currentTime + 0.3);
+        gain.gain.setValueAtTime(0.15, ctx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.01, ctx.currentTime + 0.3);
+        osc.start();
+        osc.stop(ctx.currentTime + 0.3);
+      } else if (type === 'complete') {
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(440, ctx.currentTime);
+        osc.frequency.setValueAtTime(554, ctx.currentTime + 0.15);
+        osc.frequency.setValueAtTime(659, ctx.currentTime + 0.3);
+        osc.frequency.setValueAtTime(880, ctx.currentTime + 0.45);
+        gain.gain.setValueAtTime(0.12, ctx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.01, ctx.currentTime + 0.8);
+        osc.start();
+        osc.stop(ctx.currentTime + 0.8);
+      }
+    } catch (e) {}
+  };
+
+  const triggerError = (msg: string) => {
+    setErrors(prev => prev + 1);
+    setScore(prev => Math.max(100, prev - 100)); // Phạt trừ 100 điểm
+    setFeedback(`Sai thao tác! ${msg}`);
+    playSynthesizedSound('error');
+  };
+
+  // Bước 1: Nhấp bẻ cổ áo lên
+  const handleCollarClick = () => {
+    if (currentStep !== 1) {
+      triggerError('Bẻ cổ áo chỉ thực hiện ở Bước 1 thôi nhé!');
+      return;
+    }
+    setCollarFoldedUp(true);
+    playSynthesizedSound('success');
+    setCurrentStep(2);
+    setFeedback('Bước 2: Click liên tục vào dải khăn đỏ trên bàn để xếp nếp gọn gàng (Cần nhấp 3 lần).');
+  };
+
+  // Bước 2: Nhấp xếp nếp khăn quàng
+  const handleScarfFoldClick = () => {
+    if (currentStep !== 2) {
+      triggerError('Xếp nếp khăn phải làm ở Bước 2!');
+      return;
+    }
+    const nextClicks = scarfFoldedClicks + 1;
+    setScarfFoldedClicks(nextClicks);
+    playSynthesizedSound('click');
+    
+    if (nextClicks >= 3) {
+      playSynthesizedSound('success');
+      setCurrentStep(3);
+      setFeedback('Bước 3: Nhấp vào dải khăn quàng đã xếp nếp để đặt khăn vào cổ của bạn Đội viên.');
     }
   };
 
-  // Hoàn thành trạm
-  const handleComplete = () => {
-    if (quizAnswer === 0) { // Giả sử đáp án 0 là hình vẽ đúng
-      const stars = tryCount === 1 ? 3 : tryCount === 2 ? 2 : 1;
-      completeStage('stage1', stars);
-      setShowModal(true);
-    } else {
-      setFeedback('Chọn hình ảnh bạn đội viên đeo khăn đúng để hoàn tất thử thách phụ nhé!');
+  // Bước 3: Đặt khăn vào cổ
+  const handlePlaceScarfOnNeck = () => {
+    if (currentStep !== 3) {
+      triggerError('Hãy làm theo đúng quy trình từ bước 1 đến 6!');
+      return;
     }
+    setScarfPosition('neck');
+    playSynthesizedSound('success');
+    setCurrentStep(4);
+    setFeedback('Bước 4: So hai đầu vạt khăn quàng. Nhấp vào vạt khăn ngắn để kéo cho cân bằng.');
+  };
+
+  // Bước 4: So hai đầu vạt khăn
+  const handleSoDauKhan = () => {
+    if (currentStep !== 4) {
+      triggerError('So hai đầu khăn được làm sau khi đã quàng khăn lên vai.');
+      return;
+    }
+    setScarfLengthsEqual(true);
+    playSynthesizedSound('success');
+    setCurrentStep(5);
+    setFeedback('Bước 5: Thắt nút khăn quàng. Nhấp kéo thanh trượt bên dưới để vắt chéo và thắt nút.');
+  };
+
+  // Bước 5: Thắt nút
+  const handleTieScarf = () => {
+    if (currentStep !== 5) {
+      triggerError('Thắt nút sau khi hai vạt khăn đã so bằng nhau.');
+      return;
+    }
+    setScarfTied(true);
+    playSynthesizedSound('success');
+    setCurrentStep(6);
+    setFeedback('Bước 6: Bẻ cổ áo phẳng phiu xuống bên ngoài nút thắt khăn quàng.');
+  };
+
+  // Bước 6: Bẻ cổ áo xuống -> Hoàn thành
+  const handleCollarDown = () => {
+    if (currentStep !== 6) {
+      triggerError('Chỉ bẻ cổ áo xuống sau khi đã hoàn thành nút thắt khăn quàng.');
+      return;
+    }
+    setCollarFoldedDown(true);
+    playSynthesizedSound('complete');
+    setIsGameOver(true);
+    
+    // Hoàn thành trạm
+    setTimeout(() => {
+      completeStageWithScore('stage1', score, rank);
+      setTransitionalState(true, 2); // Tự động chuyển tiếp sang Trạm 2
+    }, 1200);
   };
 
   return (
-    <div className="w-full max-w-4xl bg-card border border-border/40 rounded-3xl apple-shadow p-4 sm:p-8 flex flex-col justify-between min-h-[auto]">
-      
-      {/* Khung giới thiệu màn chơi */}
-      <div className="mb-6 flex flex-col sm:flex-row sm:items-center justify-between border-b border-border/30 pb-4">
-        <div>
-          <h2 className="text-xl font-bold text-primary flex items-center">
-            Trạm 1: Khăn Quàng Sẵn Sàng
-          </h2>
-          <p className="text-xs text-muted-foreground mt-1">
-            Nhiệm vụ: Hãy xếp các bước thắt khăn quàng đỏ theo đúng quy trình nghi thức Đội.
-          </p>
-        </div>
-        <div className="mt-2 sm:mt-0 px-3 py-1 bg-red-flag/10 text-red-flag rounded-full text-xs font-semibold self-start sm:self-center">
-          Huy hiệu nhận được: Gọn gàng
-        </div>
+    <div className="w-full max-w-4xl bg-card border border-border/40 rounded-3xl apple-shadow p-4 sm:p-8 flex flex-col justify-between min-h-auto">
+      {/* HUD Giao diện điểm, thời gian */}
+      <GameHUD 
+        score={score} 
+        timeRemaining={timeRemaining} 
+        maxTime={maxTime} 
+        errors={errors} 
+        rank={rank} 
+      />
+
+      <div className="mb-4 text-center">
+        <h2 className="text-xl font-bold text-primary">Trạm 1: Khăn Quàng Sẵn Sàng</h2>
+        <p className="text-xs text-muted-foreground mt-0.5">
+          Quy trình đeo khăn quàng đỏ Nghi thức Đội Thiếu niên Tiền phong.
+        </p>
       </div>
 
-      {/* TIẾN TRÌNH 1: SẮP XẾP BƯỚC */}
-      {!isSuccess ? (
-        <div className="flex-1 flex flex-col">
-          {/* Hàng trên: Các ô vị trí trống */}
-          <div className="mb-8">
-            <h3 className="text-sm font-semibold text-primary mb-3 flex items-center">
-              Quy trình thắt khăn quàng (1 đến 5)
-            </h3>
-            <div className="grid grid-cols-5 gap-1.5 sm:gap-3">
-              {[0, 1, 2, 3, 4].map((index) => {
-                const step = selectedSteps[index];
-                return (
-                  <div
-                    key={index}
-                    onClick={() => step && handleRemoveStep(step)}
-                    className={`h-16 xs:h-20 sm:h-32 border-2 border-dashed rounded-xl sm:rounded-2xl flex flex-col items-center justify-center p-1 sm:p-3 text-center cursor-pointer transition-all duration-300 relative ${
-                      step
-                        ? 'border-red-flag/40 bg-red-flag/5 hover:bg-red-flag/10 shadow-sm animate-scale-in'
-                        : 'border-border/60 hover:border-border'
-                    }`}
-                  >
-                    <span className="absolute top-1 left-1.5 text-[8px] sm:text-[10px] font-bold text-muted-foreground">
-                      B.{index + 1}
-                    </span>
-                    {step ? (
-                      <p className="text-[8px] sm:text-xs font-semibold text-primary leading-tight mt-1 sm:mt-3 line-clamp-4">
-                        {step.text}
-                      </p>
-                    ) : (
-                      <span className="text-[9px] sm:text-xs text-muted-foreground/45 leading-none">Thả</span>
-                    )}
-                  </div>
-                );
-              })}
-            </div>
-          </div>
+      <div className="flex-1 flex flex-col md:flex-row items-center justify-around gap-6 py-2">
+        {/* KHU VỰC TRỰC QUAN HỌC SINH & KHĂN */}
+        <div className="relative border-4 border-slate-700/25 rounded-2xl bg-sky-100/40 p-4 w-full max-w-sm aspect-[4/3.5] flex items-center justify-center overflow-hidden apple-shadow">
+          <svg width="240" height="240" viewBox="0 0 200 200" className="select-none overflow-visible">
+            {/* 1. Nền & Đầu nhân vật */}
+            <circle cx="100" cy="180" r="45" fill="rgba(0, 0, 0, 0.05)" />
+            <circle cx="100" cy="65" r="28" fill="#fed7aa" stroke="#334155" strokeWidth="2.5" />
+            
+            {/* Tóc & Mũ calo */}
+            <path d="M 72 65 C 72 45, 128 45, 128 65" fill="#1e293b" />
+            <polygon points="85,38 115,36 108,24 92,25" fill="#ffffff" stroke="#334155" strokeWidth="2" />
+            <line x1="85" y1="38" x2="115" y2="36" stroke="#ef4444" strokeWidth="2" />
+            
+            {/* Khuôn mặt cười */}
+            <circle cx="90" cy="63" r="2" fill="#334155" />
+            <circle cx="110" cy="63" r="2" fill="#334155" />
+            <path d="M 94 72 Q 100 78, 106 72" fill="none" stroke="#334155" strokeWidth="2" strokeLinecap="round" />
+            
+            {/* Thân mình áo đồng phục */}
+            <rect x="74" y="98" width="52" height="85" rx="8" fill="#ffffff" stroke="#334155" strokeWidth="2.5" />
 
-          {/* Hàng dưới: Các thẻ bước đang có sẵn */}
-          <div className="mb-6 flex-1">
-            <h3 className="text-sm font-semibold text-primary mb-3">Các hành động bị xáo trộn</h3>
-            <div className="flex flex-wrap gap-3">
-              {availableSteps.map((step) => (
-                <button
-                  key={step.id}
-                  onClick={() => handleSelectStep(step)}
-                  className="apple-button px-2.5 py-2 sm:px-4 sm:py-3 bg-card hover:bg-secondary/40 text-left text-[10px] sm:text-xs font-semibold text-primary rounded-xl border border-border/50 apple-shadow-hover flex items-center max-w-[280px] sm:max-w-sm cursor-pointer"
+            {/* CỔ ÁO ĐỘNG */}
+            {currentStep === 1 && !collarFoldedUp ? (
+              /* Cổ áo bẻ gập mặc định -> Cần Click */
+              <g 
+                onClick={handleCollarClick}
+                className="cursor-pointer hover:opacity-85 animate-pulse"
+              >
+                <polygon points="76,98 88,112 100,98" fill="#ffffff" stroke="#ef4444" strokeWidth="2" />
+                <polygon points="124,98 112,112 100,98" fill="#ffffff" stroke="#ef4444" strokeWidth="2" />
+                <circle cx="88" cy="112" r="3" fill="#dc2626" />
+                <circle cx="112" cy="112" r="3" fill="#dc2626" />
+              </g>
+            ) : collarFoldedUp && !collarFoldedDown ? (
+              /* Cổ áo dựng đứng -> Đúng kỹ thuật */
+              <g className="transition-all duration-300">
+                <polygon points="78,98 84,80 100,98" fill="#ffffff" stroke="#334155" strokeWidth="2" />
+                <polygon points="122,98 116,80 100,98" fill="#ffffff" stroke="#334155" strokeWidth="2" />
+              </g>
+            ) : collarFoldedDown ? (
+              /* Cổ áo bẻ nằm phẳng phiu đè lên khăn quàng */
+              <g className="transition-all duration-300">
+                <polygon points="76,98 88,114 100,98" fill="#ffffff" stroke="#334155" strokeWidth="2" />
+                <polygon points="124,98 112,114 100,98" fill="#ffffff" stroke="#334155" strokeWidth="2" />
+              </g>
+            ) : null}
+
+            {/* KHĂN QUÀNG ĐỎ ĐỘNG */}
+            {scarfPosition === 'neck' && (
+              <g className="transition-all duration-300 overflow-visible">
+                {/* Vòng khăn ôm quanh cổ */}
+                <path d="M 80 98 Q 100 86, 120 98" fill="none" stroke="#ef4444" strokeWidth="8" strokeLinecap="round" />
+                
+                {/* Vạt trái */}
+                <polygon 
+                  points={`82,98 86,102 90,${scarfLengthsEqual ? '155' : '125'} 80,${scarfLengthsEqual ? '150' : '120'}`} 
+                  fill="#ef4444" 
+                  stroke="#334155" 
+                  strokeWidth="1.5" 
+                />
+
+                {/* Vạt phải */}
+                <polygon 
+                  points={`118,98 114,102 110,155 120,150`} 
+                  fill="#ef4444" 
+                  stroke="#334155" 
+                  strokeWidth="1.5" 
+                  onClick={currentStep === 4 ? handleSoDauKhan : undefined}
+                  className={currentStep === 4 ? 'cursor-pointer hover:fill-red-500 animate-pulse' : ''}
+                />
+
+                {/* Nút thắt khi đã hoàn tất thắt nút */}
+                {scarfTied && (
+                  <g className="animate-scale-in">
+                    {/* Đầu khăn vắt chéo thắt chéo */}
+                    <polygon points="98,103 103,103 100,165 96,160" fill="#dc2626" />
+                    <polygon points="98,103 103,103 105,160 101,165" fill="#dc2626" />
+                    {/* Nút thắt màu vàng cam */}
+                    <circle cx="100" cy="103" r="4.5" fill="#f59e0b" stroke="#334155" strokeWidth="1.5" />
+                  </g>
+                )}
+              </g>
+            )}
+
+            {/* Bước 6: Cổ áo đè lên nút thắt để kết thúc (Bấm bẻ xuống) */}
+            {currentStep === 6 && (
+              <g 
+                onClick={handleCollarDown}
+                className="cursor-pointer hover:opacity-85 animate-pulse"
+              >
+                <polygon points="78,98 84,80 100,98" fill="#ffffff" stroke="#ef4444" strokeWidth="1.5" />
+                <polygon points="122,98 116,80 100,98" fill="#ffffff" stroke="#ef4444" strokeWidth="1.5" />
+                <circle cx="84" cy="80" r="3" fill="#ef4444" />
+                <circle cx="116" cy="80" r="3" fill="#ef4444" />
+              </g>
+            )}
+          </svg>
+
+          {/* Dải khăn thắt nút nằm trên bàn (Trạng thái bàn chờ) */}
+          {scarfPosition === 'table' && (
+            <div 
+              onClick={currentStep === 2 ? handleScarfFoldClick : currentStep === 3 ? handlePlaceScarfOnNeck : undefined}
+              className={`absolute bottom-4 left-1/2 -translate-x-1/2 w-40 h-10 border-2 rounded-2xl flex items-center justify-center cursor-pointer transition-all duration-300 ${
+                currentStep === 2
+                  ? 'border-red-flag/40 bg-red-flag/5 animate-pulse'
+                  : currentStep === 3
+                  ? 'border-emerald-600/40 bg-emerald-600/10 hover:bg-emerald-600/20'
+                  : 'border-border bg-secondary/50'
+              }`}
+            >
+              {currentStep === 2 ? (
+                <span className="text-[10px] font-bold text-red-600">
+                  {scarfFoldedClicks === 0 ? 'Xếp nếp dải khăn (Click 3 lần)' : `Đang xếp nếp... (${scarfFoldedClicks}/3)`}
+                </span>
+              ) : currentStep === 3 ? (
+                <span className="text-[10px] font-extrabold text-emerald-700">
+                  Đặt khăn lên vai (Click đây)
+                </span>
+              ) : (
+                <span className="text-[10px] font-bold text-muted-foreground">Khăn chưa chuẩn bị</span>
+              )}
+            </div>
+          )}
+        </div>
+
+        {/* HƯỚNG DẪN CHI TIẾT TỪNG BƯỚC */}
+        <div className="w-full max-w-sm bg-secondary/35 p-5 rounded-2xl border border-border/30 flex flex-col justify-between">
+          <div>
+            <h3 className="text-xs font-extrabold text-primary uppercase tracking-wider mb-2.5">
+              Quy trình thao tác:
+            </h3>
+
+            <div className="space-y-2.5">
+              {[
+                { s: 1, txt: 'Bẻ dựng cổ áo lên thẳng thắn.' },
+                { s: 2, txt: 'Xếp nếp dải khăn gọn gàng (Nhấp 3 lần).' },
+                { s: 3, txt: 'Quàng khăn lên vai dưới cổ áo.' },
+                { s: 4, txt: 'So hai đầu vạt khăn quàng cân bằng.' },
+                { s: 5, txt: 'Thắt nút vạt trái đè lên vạt phải.' },
+                { s: 6, txt: 'Bẻ cổ áo ngoài khăn ngay ngắn.' }
+              ].map((stepObj) => (
+                <div 
+                  key={stepObj.s}
+                  className={`flex items-center space-x-2.5 p-2 rounded-xl text-xs font-bold transition-all ${
+                    currentStep === stepObj.s
+                      ? 'bg-red-flag/10 text-red-flag border border-red-flag/20 scale-102 shadow-sm'
+                      : currentStep > stepObj.s
+                      ? 'bg-emerald-600/10 text-emerald-700 line-through opacity-60'
+                      : 'bg-card border border-border/20 text-muted-foreground opacity-45'
+                  }`}
                 >
-                  <span className="w-4 h-4 rounded bg-secondary flex items-center justify-center text-[9px] text-muted-foreground mr-1.5 font-bold shrink-0">
-                    ?
+                  <span className={`w-5 h-5 rounded-lg flex items-center justify-center text-[10px] font-black ${
+                    currentStep === stepObj.s
+                      ? 'bg-red-flag text-white'
+                      : currentStep > stepObj.s
+                      ? 'bg-emerald-600 text-white'
+                      : 'bg-secondary text-muted-foreground'
+                  }`}>
+                    {stepObj.s}
                   </span>
-                  <span>{step.text}</span>
-                </button>
+                  <span>{stepObj.txt}</span>
+                </div>
               ))}
             </div>
           </div>
 
-          {/* Nút kiểm tra */}
-          <div className="flex flex-col sm:flex-row items-center justify-between border-t border-border/30 pt-4 mt-auto">
-            <div className="flex items-center space-x-2 mb-3 sm:mb-0">
-              {feedback && (
-                <div className={`flex items-center space-x-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold ${
-                  feedback.includes('Chính xác')
-                    ? 'bg-emerald-600/10 text-emerald-600'
-                    : 'bg-amber-500/10 text-amber-600'
-                }`}>
-                  {feedback.includes('Chính xác') ? <Check className="w-3.5 h-3.5" /> : <AlertCircle className="w-3.5 h-3.5" />}
-                  <span>{feedback}</span>
-                </div>
-              )}
-            </div>
-            
-            <div className="flex space-x-3 w-full sm:w-auto">
-              {selectedSteps.length > 0 && (
-                <button
-                  onClick={() => {
-                    setAvailableSteps([...CORRECT_STEPS].sort(() => Math.random() - 0.5));
-                    setSelectedSteps([]);
-                    setFeedback('');
-                  }}
-                  className="apple-button flex-1 sm:flex-initial px-5 py-2.5 bg-secondary text-primary font-semibold rounded-xl text-sm border border-border/40 cursor-pointer"
-                >
-                  Xếp lại
-                </button>
-              )}
+          {/* Hộp thắt nút thủ công của bước 5 */}
+          {currentStep === 5 && (
+            <div className="mt-4 pt-3 border-t border-border/35 flex flex-col items-center animate-scale-in">
+              <span className="text-[10px] font-bold text-red-600 uppercase tracking-widest block mb-2">
+                Hộp cơ chế thắt nút:
+              </span>
               <button
-                onClick={handleCheckOrder}
-                className="apple-button flex-1 sm:flex-initial px-6 py-2.5 bg-primary text-primary-foreground hover:opacity-90 font-semibold rounded-xl text-sm apple-shadow cursor-pointer"
+                onClick={handleTieScarf}
+                className="apple-button w-full py-2 bg-red-flag text-white font-extrabold rounded-xl apple-shadow text-xs cursor-pointer"
               >
-                Kiểm tra thứ tự
+                Vắt vạt trái lên vạt phải & thắt nút
               </button>
             </div>
-          </div>
+          )}
         </div>
-      ) : (
-        /* TIẾN TRÌNH 2: TRẮC NGHIỆM PHỤ */
-        <div className="flex-1 flex flex-col justify-between">
-          <div className="space-y-6">
-            <div className="bg-emerald-600/10 border border-emerald-600/20 p-4 rounded-2xl flex items-start space-x-3 mb-6">
-              <Check className="w-5 h-5 text-emerald-600 shrink-0 mt-0.5" />
-              <div>
-                <h4 className="text-sm font-bold text-emerald-700">Tuyệt vời! Bạn đã sắp xếp đúng quy trình thắt khăn quàng!</h4>
-                <p className="text-xs text-emerald-600 mt-0.5">Để nhận Huy hiệu Gọn gàng, hãy thực hiện một thử thách phụ dưới đây.</p>
-              </div>
-            </div>
+      </div>
 
-            <div className="text-center">
-              <h3 className="text-base font-bold text-primary mb-6">
-                Thử thách phụ: Chọn hình ảnh bạn đội viên đeo khăn quàng đỏ đúng cách?
-              </h3>
-              
-              <div className="grid grid-cols-1 sm:grid-cols-3 gap-6 max-w-2xl mx-auto">
-                {/* Lựa chọn 1: Đúng (0) */}
-                <div
-                  onClick={() => setQuizAnswer(0)}
-                  className={`border-2 rounded-2xl p-4 cursor-pointer transition-all duration-300 flex flex-col items-center justify-center ${
-                    quizAnswer === 0
-                      ? 'border-red-flag bg-red-flag/5'
-                      : 'border-border/60 hover:border-border'
-                  }`}
-                >
-                  {/* SVG vẽ minh họa đúng: khăn cân, bẻ cổ áo ngoài khăn */}
-                  <svg width="100" height="100" viewBox="0 0 100 100" className="mb-3">
-                    <circle cx="50" cy="35" r="16" fill="#fed7aa" stroke="#334155" strokeWidth="2" />
-                    {/* Cổ áo bẻ ngoài khăn */}
-                    <polygon points="36,55 45,63 50,55 55,63 64,55" fill="#ffffff" stroke="#334155" strokeWidth="2" />
-                    {/* Khăn cân đối */}
-                    <polygon points="40,55 60,55 50,62" fill="#ef4444" stroke="#334155" strokeWidth="1.5" />
-                    <polygon points="50,62 46,80 50,75" fill="#ef4444" stroke="#334155" strokeWidth="1.5" />
-                    <polygon points="50,62 54,78 50,75" fill="#ef4444" stroke="#334155" strokeWidth="1.5" />
-                    <circle cx="50" cy="63" r="2" fill="#f59e0b" />
-                  </svg>
-                  <span className="text-xs font-bold text-primary">A. Khăn cân đối, cổ áo bẻ phẳng ngoài khăn</span>
-                </div>
-
-                {/* Lựa chọn 2: Sai - Đè cổ áo (1) */}
-                <div
-                  onClick={() => setQuizAnswer(1)}
-                  className={`border-2 rounded-2xl p-4 cursor-pointer transition-all duration-300 flex flex-col items-center justify-center ${
-                    quizAnswer === 1
-                      ? 'border-red-flag bg-red-flag/5'
-                      : 'border-border/60 hover:border-border'
-                  }`}
-                >
-                  <svg width="100" height="100" viewBox="0 0 100 100" className="mb-3">
-                    <circle cx="50" cy="35" r="16" fill="#fed7aa" stroke="#334155" strokeWidth="2" />
-                    {/* Khăn đè lên cổ áo chưa bẻ */}
-                    <polygon points="40,51 60,51 50,58" fill="#ef4444" stroke="#334155" strokeWidth="1.5" />
-                    <polygon points="50,58 46,76 50,71" fill="#ef4444" stroke="#334155" strokeWidth="1.5" />
-                    <polygon points="50,58 54,74 50,71" fill="#ef4444" stroke="#334155" strokeWidth="1.5" />
-                    <circle cx="50" cy="59" r="2" fill="#f59e0b" />
-                    {/* Cổ áo lấp ló bên dưới khăn */}
-                    <path d="M 38 55 L 42 60 M 62 55 L 58 60" stroke="#334155" strokeWidth="2" />
-                  </svg>
-                  <span className="text-xs font-bold text-primary">B. Đeo đè lên trên cổ áo chưa bẻ ra ngoài</span>
-                </div>
-
-                {/* Lựa chọn 3: Sai - Lệch vạt (2) */}
-                <div
-                  onClick={() => setQuizAnswer(2)}
-                  className={`border-2 rounded-2xl p-4 cursor-pointer transition-all duration-300 flex flex-col items-center justify-center ${
-                    quizAnswer === 2
-                      ? 'border-red-flag bg-red-flag/5'
-                      : 'border-border/60 hover:border-border'
-                  }`}
-                >
-                  <svg width="100" height="100" viewBox="0 0 100 100" className="mb-3">
-                    <circle cx="50" cy="35" r="16" fill="#fed7aa" stroke="#334155" strokeWidth="2" />
-                    <polygon points="36,55 45,63 50,55 55,63 64,55" fill="#ffffff" stroke="#334155" strokeWidth="2" />
-                    {/* Khăn thắt lệch sang một bên */}
-                    <polygon points="43,56 63,53 53,61" fill="#ef4444" stroke="#334155" strokeWidth="1.5" />
-                    {/* Hai đầu lệch hẳn nhau */}
-                    <polygon points="53,61 45,84 48,77" fill="#ef4444" stroke="#334155" strokeWidth="1.5" />
-                    <polygon points="53,61 58,69 55,67" fill="#ef4444" stroke="#334155" strokeWidth="1.5" />
-                    <circle cx="53" cy="62" r="2" fill="#f59e0b" />
-                  </svg>
-                  <span className="text-xs font-bold text-primary">C. Nút thắt và hai vạt khăn bị lệch chéo sang một bên</span>
-                </div>
-              </div>
-            </div>
-          </div>
-
-          <div className="flex flex-col sm:flex-row items-center justify-between border-t border-border/30 pt-4 mt-6">
-            <p className="text-xs text-muted-foreground mb-3 sm:mb-0">
-              *Mẹo: Khăn quàng đạt chuẩn phải bẻ cổ áo ra ngoài khăn, hai vạt khăn so bằng nhau và nút thắt cân đối giữa ngực.
-            </p>
-            <button
-              onClick={handleComplete}
-              className="apple-button px-6 py-2.5 bg-primary text-primary-foreground hover:opacity-90 font-semibold rounded-xl text-sm apple-shadow cursor-pointer"
-            >
-              Hoàn thành thử thách
-            </button>
-          </div>
+      {/* FEEDBACK CỦA BẠN MĂNG NON */}
+      <div className="border-t border-border/30 pt-4 mt-4 flex items-center justify-between">
+        <div className={`flex items-center space-x-2.5 px-4 py-2.5 rounded-2xl text-xs font-bold w-full ${
+          feedback.includes('Sai thao tác') 
+            ? 'bg-destructive/10 text-destructive border border-destructive/20 animate-shake' 
+            : 'bg-emerald-500/10 text-emerald-700 border border-emerald-500/20'
+        }`}>
+          {feedback.includes('Sai thao tác') ? (
+            <AlertCircle className="w-4 h-4 shrink-0" />
+          ) : (
+            <Sparkles className="w-4 h-4 text-emerald-600 shrink-0 animate-spin" />
+          )}
+          <span>{feedback}</span>
         </div>
-      )}
-
-      {/* MODAL SUCCESS */}
-      <StageSuccessModal
-        isOpen={showModal}
-        stars={tryCount === 1 ? 3 : tryCount === 2 ? 2 : 1}
-        stageName={activeStage.name}
-        badgeName={badge.name}
-        badgeDescription={badge.description}
-        badgeIcon={badge.icon}
-        badgeColor={badge.color}
-        onNext={() => {
-          setShowModal(false);
-          goToStage(0); // Về bản đồ
-        }}
-      />
+      </div>
     </div>
   );
 };

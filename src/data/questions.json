@@ -1,0 +1,914 @@
+[
+  {
+    "id": "chd_q1",
+    "num": 1,
+    "question": "Đoàn TNCS Hồ Chí Minh được thành lập vào ngày, tháng, năm nào?",
+    "options": [
+      "26/03/1930",
+      "26/03/1931",
+      "15/05/1941",
+      "02/09/1945"
+    ],
+    "correct_idx": 1
+  },
+  {
+    "id": "chd_q2",
+    "num": 2,
+    "question": "Nhắc đến câu hát “Mùa hoa lê ki ma nở” là nhắc đến vị anh hùng nào?",
+    "options": [
+      "Kim Đồng",
+      "Lý Tự Trọng",
+      "Võ Thị Sáu",
+      "La Văn Cầu"
+    ],
+    "correct_idx": 2
+  },
+  {
+    "id": "chd_q3",
+    "num": 3,
+    "question": "Bài ca chính thức của Đoàn Thanh niên Cộng sản Hồ Chí Minh (Đoàn ca) có tên là gì?",
+    "options": [
+      "Cùng nhau ta đi lên",
+      "Mơ ước ngày mai",
+      "Thanh niên làm theo lời Bác",
+      "Tiến quân ca"
+    ],
+    "correct_idx": 2
+  },
+  {
+    "id": "chd_q4",
+    "num": 4,
+    "question": "“Con đường của thanh niên chỉ có thể là con đường cách mạng chứ không thể là con đường nào khác”. Đây là câu nói nổi tiếng của ai?",
+    "options": [
+      "Kim Đồng",
+      "Lý Tự Trọng",
+      "Võ Nguyên Giáp",
+      "Phan Đình Giót"
+    ],
+    "correct_idx": 1
+  },
+  {
+    "id": "chd_q5",
+    "num": 5,
+    "question": "Năm 2026 là kỷ niệm bao nhiêu năm Ngày thành lập Đội TNTP Hồ Chí Minh?",
+    "options": [
+      "80 năm",
+      "82 năm",
+      "84 năm",
+      "85 năm"
+    ],
+    "correct_idx": 3
+  },
+  {
+    "id": "chd_q6",
+    "num": 6,
+    "question": "Anh Lý Tự Trọng hy sinh lúc bao nhiêu tuổi?",
+    "options": [
+      "16 tuổi",
+      "17 tuổi",
+      "18 tuổi",
+      "19 tuổi"
+    ],
+    "correct_idx": 1
+  },
+  {
+    "id": "chd_q7",
+    "num": 7,
+    "question": "Anh hùng La Văn Cầu trong kháng chiến chống Pháp đã có hành động dũng cảm nào?",
+    "options": [
+      "Lấy thân mình lấp lỗ châu mai",
+      "Lấy thân mình làm giá súng",
+      "Chặt một cánh tay bị thương để tiếp tục chiến đấu",
+      "Đánh chìm tàu địch"
+    ],
+    "correct_idx": 2
+  },
+  {
+    "id": "chd_q8",
+    "num": 8,
+    "question": "Anh hùng Phan Đình Giót trong chiến dịch Điện Biên Phủ đã có hành động dũng cảm nào?",
+    "options": [
+      "Chặt cánh tay bị thương để tiếp tục chiến đấu",
+      "Lấy thân mình lấp lỗ châu mai",
+      "Lấy thân mình làm giá súng",
+      "Cắm cờ trên nóc hầm Đờ Cát"
+    ],
+    "correct_idx": 1
+  },
+  {
+    "id": "chd_q9",
+    "num": 9,
+    "question": "Anh hùng Bế Văn Đàn trong kháng chiến chống Pháp đã có hành động dũng cảm nào?",
+    "options": [
+      "Lấy thân mình lấp lỗ châu mai",
+      "Lấy thân mình làm giá súng",
+      "Chặt cánh tay bị thương để chiến đấu",
+      "Dùng thân mình cản đạn"
+    ],
+    "correct_idx": 1
+  },
+  {
+    "id": "chd_q10",
+    "num": 10,
+    "question": "Bài ca chính thức của Đội TNTP Hồ Chí Minh (Đội ca) do ai sáng tác?",
+    "options": [
+      "Văn Cao",
+      "Trần Đức",
+      "Phong Nhã",
+      "Hoàng Vân"
+    ],
+    "correct_idx": 2
+  },
+  {
+    "id": "chd_q11",
+    "num": 11,
+    "question": "Đại hội Cháu ngoan Bác Hồ lần đầu tiên được tổ chức tại đâu?",
+    "options": [
+      "Cao Bằng",
+      "Hà Nội",
+      "Huế",
+      "TP. Hồ Chí Minh"
+    ],
+    "correct_idx": 1
+  },
+  {
+    "id": "chd_q12",
+    "num": 12,
+    "question": "Đội TNTP Hồ Chí Minh được thành lập vào ngày tháng năm nào?",
+    "options": [
+      "26/03/1931",
+      "15/05/1941",
+      "19/05/1941",
+      "15/05/1961"
+    ],
+    "correct_idx": 1
+  },
+  {
+    "id": "chd_q13",
+    "num": 13,
+    "question": "Đội TNTP Hồ Chí Minh được thành lập tại đâu?",
+    "options": [
+      "Hà Nội",
+      "Tuyên Quang",
+      "Cao Bằng",
+      "Nghệ An"
+    ],
+    "correct_idx": 2
+  },
+  {
+    "id": "chd_q14",
+    "num": 14,
+    "question": "Tên gọi khi mới thành lập của Đội TNTP Hồ Chí Minh là gì?",
+    "options": [
+      "Đội Thiếu niên Tiền phong",
+      "Hội Nhi đồng Cứu quốc",
+      "Đội Nhi đồng Tháng Tám",
+      "Hội Thiếu nhi Cách mạng"
+    ],
+    "correct_idx": 1
+  },
+  {
+    "id": "chd_q15",
+    "num": 15,
+    "question": "Ai là người đội trưởng đầu tiên của Đội TNTP Hồ Chí Minh?",
+    "options": [
+      "Lê Văn Tám",
+      "Kim Đồng",
+      "Vừ A Dính",
+      "Võ Thị Sáu"
+    ],
+    "correct_idx": 1
+  },
+  {
+    "id": "chd_q16",
+    "num": 16,
+    "question": "Tên thật của Kim Đồng là gì?",
+    "options": [
+      "Nông Văn Thàn",
+      "Nông Văn Dền",
+      "Nông Quốc Chấn",
+      "Hoàng Văn Thụ"
+    ],
+    "correct_idx": 1
+  },
+  {
+    "id": "chd_q17",
+    "num": 17,
+    "question": "Có bao nhiêu hội viên nhi đồng (nay là đội viên) được tuyên thệ dưới cờ Đội trong ngày thành lập?",
+    "options": [
+      "3 hội viên",
+      "4 hội viên",
+      "5 hội viên",
+      "6 hội viên"
+    ],
+    "correct_idx": 2
+  },
+  {
+    "id": "chd_q18",
+    "num": 18,
+    "question": "Đội TNTP Hồ Chí Minh do ai trực tiếp phụ trách và lãnh đạo?",
+    "options": [
+      "Hội Liên hiệp Thanh niên Việt Nam",
+      "Hội đồng Đội Trung ương",
+      "Đoàn TNCS Hồ Chí Minh",
+      "Bộ Giáo dục và Đào tạo"
+    ],
+    "correct_idx": 2
+  },
+  {
+    "id": "chd_q19",
+    "num": 19,
+    "question": "Bài ca chính thức của Đội TNTP Hồ Chí Minh là gì?",
+    "options": [
+      "Thanh niên làm theo lời Bác",
+      "Cùng nhau ta đi lên",
+      "Mơ ước ngày mai",
+      "Như có Bác Hồ trong ngày vui đại thắng"
+    ],
+    "correct_idx": 1
+  },
+  {
+    "id": "chd_q20",
+    "num": 20,
+    "question": "Chiến dịch mùa xuân năm 1975 nhằm giải phóng miền Nam, thống nhất đất nước là chiến dịch nào?",
+    "options": [
+      "Chiến dịch Điện Biên Phủ",
+      "Chiến dịch Tây Nguyên",
+      "Chiến dịch Huế - Đà Nẵng",
+      "Chiến dịch Hồ Chí Minh"
+    ],
+    "correct_idx": 3
+  },
+  {
+    "id": "chd_q21",
+    "num": 21,
+    "question": "Tây Ninh có bao nhiêu xã, phường?",
+    "options": [
+      "92",
+      "94",
+      "96",
+      "98"
+    ],
+    "correct_idx": 2
+  },
+  {
+    "id": "chd_q22",
+    "num": 22,
+    "question": "Nước ta có bao nhiêu tỉnh, thành?",
+    "options": [
+      "63",
+      "58",
+      "36",
+      "34"
+    ],
+    "correct_idx": 0
+  },
+  {
+    "id": "chd_q23",
+    "num": 23,
+    "question": "Nước ta có bao nhiêu dân tộc anh em?",
+    "options": [
+      "52",
+      "53",
+      "54",
+      "55"
+    ],
+    "correct_idx": 2
+  },
+  {
+    "id": "chd_q24",
+    "num": 24,
+    "question": "Hiện nay Trường Sa trực thuộc quyền quản lý hành chính của tỉnh nào?",
+    "options": [
+      "Bình Thuận",
+      "Khánh Hòa",
+      "Phú Yên",
+      "Ninh Thuận"
+    ],
+    "correct_idx": 1
+  },
+  {
+    "id": "chd_q25",
+    "num": 25,
+    "question": "Hiện nay Hoàng Sa trực thuộc quyền quản lý hành chính của tỉnh, thành phố nào?",
+    "options": [
+      "Quảng Nam",
+      "Thừa Thiên Huế",
+      "Thành phố Đà Nẵng",
+      "Quảng Ngãi"
+    ],
+    "correct_idx": 2
+  },
+  {
+    "id": "chd_q26",
+    "num": 26,
+    "question": "Núi Bà Đen Tây Ninh có độ cao bao nhiêu?",
+    "options": [
+      "936m",
+      "956m",
+      "986m",
+      "996m"
+    ],
+    "correct_idx": 2
+  },
+  {
+    "id": "chd_q27",
+    "num": 27,
+    "question": "Đảo Phú Quốc thuộc địa phận tỉnh, thành nào của nước ta?",
+    "options": [
+      "Cà Mau",
+      "An Giang",
+      "Kiên Giang",
+      "Sóc Trăng"
+    ],
+    "correct_idx": 2
+  },
+  {
+    "id": "chd_q28",
+    "num": 28,
+    "question": "Côn Đảo thuộc địa phận tỉnh, thành nào ở nước ta?",
+    "options": [
+      "Bình Thuận",
+      "TP. Hồ Chí Minh",
+      "Bà Rịa – Vũng Tàu",
+      "Khánh Hòa"
+    ],
+    "correct_idx": 2
+  },
+  {
+    "id": "chd_q29",
+    "num": 29,
+    "question": "Đâu là di tích lịch sử cấp Quốc gia đặc biệt tại Tây Ninh?",
+    "options": [
+      "Núi Bà Đen",
+      "Tòa thánh Tây Ninh",
+      "Căn cứ Trung ương Cục miền Nam",
+      "Hồ Dầu Tiếng"
+    ],
+    "correct_idx": 2
+  },
+  {
+    "id": "chd_q30",
+    "num": 30,
+    "question": "Những kỷ lục đã được xác lập tại Khu di tích lịch sử và danh thắng núi Bà Đen (Tây Ninh) là gì?",
+    "options": [
+      "Nhà ga cáp treo cao nhất Việt Nam và tượng Phật lớn nhất Đông Nam Á",
+      "Nhà ga cáp treo dài nhất châu Á và tượng Phật bằng đá lớn nhất Việt Nam",
+      "Nhà ga cáp treo lớn nhất thế giới và tượng Phật Bà bằng đồng cao nhất châu Á tọa lạc trên đỉnh núi",
+      "Cáp treo hiện đại nhất Việt Nam và chùa cổ nhất Nam Bộ"
+    ],
+    "correct_idx": 2
+  },
+  {
+    "id": "chd_q31",
+    "num": 31,
+    "question": "Một hang động tại núi Bà Đen từng là căn cứ kháng chiến của quân và dân Tây Ninh là hang động nào?",
+    "options": [
+      "Động Thanh Long",
+      "Động Huyền Không",
+      "Động Kim Quang",
+      "Động Thiên Thai"
+    ],
+    "correct_idx": 2
+  },
+  {
+    "id": "chd_q32",
+    "num": 32,
+    "question": "Ngày Giải phóng miền Nam hoàn toàn thống nhất đất nước là ngày nào?",
+    "options": [
+      "02/09/1945",
+      "07/05/1954",
+      "26/03/1931",
+      "30/04/1975"
+    ],
+    "correct_idx": 3
+  },
+  {
+    "id": "chd_q33",
+    "num": 33,
+    "question": "Chiến thắng nào được xem là “Lừng lẫy năm châu, chấn động địa cầu”?",
+    "options": [
+      "Chiến thắng Bạch Đằng",
+      "Chiến thắng Ngọc Hồi - Đống Đa",
+      "Chiến thắng Điện Biên Phủ",
+      "Chiến dịch Hồ Chí Minh"
+    ],
+    "correct_idx": 2
+  },
+  {
+    "id": "chd_q34",
+    "num": 34,
+    "question": "Chiến thắng Điện Biên Phủ gắn liền với tên vị tướng nào của Việt Nam?",
+    "options": [
+      "Trần Hưng Đạo",
+      "Đại tướng Võ Nguyên Giáp",
+      "Nguyễn Chí Thanh",
+      "Văn Tiến Dũng"
+    ],
+    "correct_idx": 1
+  },
+  {
+    "id": "chd_q35",
+    "num": 35,
+    "question": "Bác Hồ sinh vào ngày, tháng, năm nào?",
+    "options": [
+      "19/05/1889",
+      "19/05/1890",
+      "19/05/1891",
+      "02/09/1890"
+    ],
+    "correct_idx": 1
+  },
+  {
+    "id": "chd_q36",
+    "num": 36,
+    "question": "Nơi sinh của Bác Hồ là ở đâu?",
+    "options": [
+      "xã Sen, huyện Thanh Chương, tỉnh Nghệ An",
+      "xã Kim Liên, huyện Nam Đàn, tỉnh Nghệ An",
+      "xã Kim Liên, huyện Đô Lương, tỉnh Nghệ An",
+      "xã Nam Liên, huyện Nam Đàn, tỉnh Hà Tĩnh"
+    ],
+    "correct_idx": 1
+  },
+  {
+    "id": "chd_q37",
+    "num": 37,
+    "question": "Thân phụ của Bác Hồ tên là gì?",
+    "options": [
+      "Nguyễn Tất Đạt",
+      "Nguyễn Sinh Khiêm",
+      "Nguyễn Sinh Sắc",
+      "Nguyễn Sinh Nham"
+    ],
+    "correct_idx": 2
+  },
+  {
+    "id": "chd_q38",
+    "num": 38,
+    "question": "Thân mẫu của Bác Hồ tên là gì?",
+    "options": [
+      "Nguyễn Thị Thanh",
+      "Hoàng Thị Cúc",
+      "Hoàng Thị Loan",
+      "Trần Thị Sen"
+    ],
+    "correct_idx": 2
+  },
+  {
+    "id": "chd_q39",
+    "num": 39,
+    "question": "Tên của Bác Hồ lúc còn bé là gì?",
+    "options": [
+      "Nguyễn Tất Thành",
+      "Nguyễn Ái Quốc",
+      "Nguyễn Sinh Cung",
+      "Hồ Chí Minh"
+    ],
+    "correct_idx": 2
+  },
+  {
+    "id": "chd_q40",
+    "num": 40,
+    "question": "Thầy giáo Nguyễn Tất Thành dạy học ở trường nào trước khi ra đi tìm đường cứu nước?",
+    "options": [
+      "Trường Quốc học Huế",
+      "Trường Đông Ba",
+      "Trường Dục Thanh – Phan Thiết",
+      "Trường Quốc học Vinh"
+    ],
+    "correct_idx": 2
+  },
+  {
+    "id": "chd_q41",
+    "num": 41,
+    "question": "Bác Hồ đọc bản “Tuyên ngôn độc lập”, khai sinh ra nước Việt Nam Dân chủ Cộng hòa vào thời gian nào?",
+    "options": [
+      "19/08/1945",
+      "15/05/1941",
+      "30/04/1975",
+      "02/09/1945"
+    ],
+    "correct_idx": 3
+  },
+  {
+    "id": "chd_q42",
+    "num": 42,
+    "question": "Bác Hồ bắt đầu cuộc hành trình ra đi tìm đường cứu nước vào thời gian nào?",
+    "options": [
+      "02/09/1945",
+      "19/05/1890",
+      "05/06/1911",
+      "15/05/1961"
+    ],
+    "correct_idx": 2
+  },
+  {
+    "id": "chd_q43",
+    "num": 43,
+    "question": "Bác Hồ rời bến cảng nào để bắt đầu cuộc hành trình ra đi tìm đường cứu nước?",
+    "options": [
+      "Bến Bạch Đằng",
+      "Bến cảng Nhà Rồng",
+      "Cảng Hải Phòng",
+      "Cảng Đà Nẵng"
+    ],
+    "correct_idx": 1
+  },
+  {
+    "id": "chd_q44",
+    "num": 44,
+    "question": "Bác Hồ gửi thư căn dặn Thiếu niên, Nhi đồng 5 điều vào ngày, tháng, năm nào?",
+    "options": [
+      "15/05/1941",
+      "19/05/1960",
+      "15/05/1961",
+      "01/06/1961"
+    ],
+    "correct_idx": 2
+  },
+  {
+    "id": "chd_q45",
+    "num": 45,
+    "question": "Khẩu hiệu của Đội TNTP Hồ Chí Minh là gì?",
+    "options": [
+      "Vì Tổ quốc giàu mạnh, vì tương lai đất nước, sẵn sàng!",
+      "Vì Tổ quốc Việt Nam, vì lý tưởng thanh niên, sẵn sàng!",
+      "Vì Tổ quốc Xã hội chủ nghĩa. Vì lý tưởng của Bác Hồ vĩ đại. Sẵn sàng!",
+      "Vì Đảng quang vinh, vì Bác Hồ vĩ đại, tiến lên!"
+    ],
+    "correct_idx": 2
+  },
+  {
+    "id": "chd_q46",
+    "num": 46,
+    "question": "Bài hát được dùng trong lễ kết nạp đội viên là gì? Do ai sáng tác?",
+    "options": [
+      "Cùng nhau ta đi lên – Phong Nhã",
+      "Thanh niên làm theo lời Bác – Hoàng Hòa",
+      "Mơ ước ngày mai – nhạc và lời của nhạc sỹ Trần Đức",
+      "Em là mầm non của Đảng – Mộng Lân"
+    ],
+    "correct_idx": 2
+  },
+  {
+    "id": "chd_q47",
+    "num": 47,
+    "question": "Trong phần thực hiện nghi thức Đội, khẩu lệnh của động tác chào kiểu đội viên TNTP Hồ Chí Minh là gì?",
+    "options": [
+      "Nghiêm!",
+      "Chào cờ!",
+      "Chào!",
+      "Sẵn sàng!"
+    ],
+    "correct_idx": 2
+  },
+  {
+    "id": "chd_q48",
+    "num": 48,
+    "question": "Lời hứa của đội viên khi được kết nạp vào Đội là gì?",
+    "options": [
+      "Học tập tốt, lao động tốt, đoàn kết tốt",
+      "Tuân theo điều lệ Đoàn, giữ gìn danh dự Đoàn",
+      "Thực hiện 5 điều Bác Hồ dạy; tuân theo điều lệ Đội; giữ gìn danh dự Đội TNTP Hồ Chí Minh",
+      "Sẵn sàng vì Tổ quốc, vì nhân dân phục vụ"
+    ],
+    "correct_idx": 2
+  },
+  {
+    "id": "chd_q49",
+    "num": 49,
+    "question": "Điều kiện kết nạp đội viên vào Đội TNTP Hồ Chí Minh là gì?",
+    "options": [
+      "Từ 8 đến 14 tuổi, học giỏi và được giáo viên chủ nhiệm giới thiệu",
+      "Từ 9 đến 16 tuổi, tự nguyện xin vào Đội",
+      "Là thiếu niên Việt Nam từ 9 đến hết 15 tuổi, thực hiện tốt 5 điều Bác Hồ dạy, thừa nhận Điều lệ Đội, tự nguyện xin vào Đội và được quá nửa số đội viên trong chi đội đồng ý",
+      "Là thiếu niên Việt Nam dưới 15 tuổi, có thành tích học tập tốt"
+    ],
+    "correct_idx": 2
+  },
+  {
+    "id": "chd_q50",
+    "num": 50,
+    "question": "Có mấy cấp Chỉ huy Đội?",
+    "options": [
+      "6 cấp",
+      "7 cấp",
+      "8 cấp",
+      "9 cấp"
+    ],
+    "correct_idx": 2
+  },
+  {
+    "id": "chd_q51",
+    "num": 51,
+    "question": "Có bao nhiêu đội viên trở lên được thành lập một chi đội?",
+    "options": [
+      "2 đội viên",
+      "3 đội viên",
+      "5 đội viên",
+      "9 đội viên"
+    ],
+    "correct_idx": 1
+  },
+  {
+    "id": "chd_q52",
+    "num": 52,
+    "question": "Chi đội có từ bao nhiêu đội viên trở lên có thể phân chia thành các phân đội?",
+    "options": [
+      "6 đội viên",
+      "8 đội viên",
+      "9 đội viên",
+      "10 đội viên"
+    ],
+    "correct_idx": 2
+  },
+  {
+    "id": "chd_q53",
+    "num": 53,
+    "question": "Nhiệm kỳ Đại hội chi đội, liên đội là bao nhiêu năm?",
+    "options": [
+      "Hai năm",
+      "Một năm",
+      "Ba năm",
+      "Nửa năm"
+    ],
+    "correct_idx": 1
+  },
+  {
+    "id": "chd_q54",
+    "num": 54,
+    "question": "Cấp cơ sở của Đội TNTP Hồ Chí Minh là gì?",
+    "options": [
+      "Phân đội và chi đội",
+      "Liên đội và Hội đồng Đội",
+      "Chi đội và liên đội",
+      "Chi đoàn và liên đội"
+    ],
+    "correct_idx": 2
+  },
+  {
+    "id": "chd_q55",
+    "num": 55,
+    "question": "Các biểu trưng của Đội TNTP Hồ Chí Minh gồm những gì?",
+    "options": [
+      "Cờ Đội, huy hiệu Đội, trống Đội, sổ Đội, khẩu hiệu Đội",
+      "Cờ Đội, khăn quàng đỏ, trống Đội, Đội ca, lời hứa Đội viên",
+      "Cờ Đội, huy hiệu Đội, khăn quàng đỏ, Đội ca, khẩu hiệu Đội",
+      "Huy hiệu Đội, cờ Tổ quốc, khăn quàng đỏ, Đoàn ca, khẩu hiệu Đội"
+    ],
+    "correct_idx": 2
+  },
+  {
+    "id": "chd_q56",
+    "num": 56,
+    "question": "Hình thức kỷ luật của Đội TNTP là gì?",
+    "options": [
+      "Nhắc nhở, cảnh cáo, đình chỉ sinh hoạt",
+      "Khiển trách, cảnh cáo, buộc thôi học",
+      "Phê bình, khiển trách, xoá tên trong danh sách đội viên",
+      "Phê bình, kiểm điểm, cảnh cáo trước toàn trường"
+    ],
+    "correct_idx": 2
+  },
+  {
+    "id": "chd_q57",
+    "num": 57,
+    "question": "Việc thành lập các chi đội, liên đội do ai quyết định?",
+    "options": [
+      "Ban Giám hiệu nhà trường",
+      "Tổng phụ trách Đội",
+      "Hội đồng Đội cùng cấp hoặc cấp bộ Đoàn cùng cấp",
+      "Giáo viên chủ nhiệm"
+    ],
+    "correct_idx": 2
+  },
+  {
+    "id": "chd_q58",
+    "num": 58,
+    "question": "Chủ đề năm học 2025 - 2026 là gì?",
+    "options": [
+      "Thiếu nhi Tây Ninh thi đua làm theo 5 điều Bác Hồ dạy",
+      "Thiếu nhi Tây Ninh tự hào truyền thống, tiếp bước cha anh",
+      "Thiếu nhi Tây Ninh vững bước tiến vào kỷ nguyên mới",
+      "Thiếu nhi Tây Ninh chăm ngoan, học tốt, rèn luyện tốt"
+    ],
+    "correct_idx": 2
+  },
+  {
+    "id": "chd_q59",
+    "num": 59,
+    "question": "Một bộ trống Đội có ít nhất bao nhiêu trống?",
+    "options": [
+      "2 trống",
+      "3 trống",
+      "4 trống",
+      "5 trống"
+    ],
+    "correct_idx": 1
+  },
+  {
+    "id": "chd_q60",
+    "num": 60,
+    "question": "Người chịu trách nhiệm điều khiển chung mọi hoạt động của chi đội là ai?",
+    "options": [
+      "Liên đội trưởng",
+      "Tổng phụ trách Đội",
+      "Chi đội trưởng",
+      "Chi đội phó"
+    ],
+    "correct_idx": 2
+  },
+  {
+    "id": "chd_q61",
+    "num": 61,
+    "question": "Đội hình vòng tròn, cự ly hẹp được tạo nên do 2 đội viên đứng cạnh nhau như thế nào?",
+    "options": [
+      "Dang hai tay ngang vai",
+      "Cách nhau một cánh tay",
+      "Nắm tay nhau, cánh tay tạo với thân người một góc khoảng 45 độ",
+      "Cách nhau một bàn chân"
+    ],
+    "correct_idx": 2
+  },
+  {
+    "id": "chd_q62",
+    "num": 62,
+    "question": "Khẩu lệnh so cự ly hẹp của đội hình chữ U là gì?",
+    "options": [
+      "Cự ly hẹp – nhìn bên phải – thẳng",
+      "Cự ly hẹp – chỉnh đốn đội ngũ",
+      "Cự ly hẹp, nhìn chuẩn – thẳng",
+      "Cự ly hẹp – quay phải – thẳng"
+    ],
+    "correct_idx": 2
+  },
+  {
+    "id": "chd_q63",
+    "num": 63,
+    "question": "Động tác tiến, lùi khi có động lệnh “bước” bắt đầu bằng chân nào và khoảng cách bao nhiêu?",
+    "options": [
+      "Bắt đầu bằng chân phải, bằng nửa bàn chân",
+      "Bắt đầu bằng chân trái, bằng một gang tay",
+      "Bắt đầu bằng chân trái, khoảng cách bước chân bằng một bàn chân",
+      "Bắt đầu bằng chân phải, khoảng cách bước chân bằng một bàn chân"
+    ],
+    "correct_idx": 2
+  },
+  {
+    "id": "chd_q64",
+    "num": 64,
+    "question": "Bí thư Tỉnh đoàn Tây Ninh hiện nay là ai?",
+    "options": [
+      "Đồng chí Hồ Thị Thùy Trang",
+      "Đồng chí Nguyễn Thành Tâm",
+      "Đồng chí Trần Hải Phú",
+      "Đồng chí Võ Đức Trong"
+    ],
+    "correct_idx": 2
+  },
+  {
+    "id": "chd_q65",
+    "num": 65,
+    "question": "Chủ tịch Hội đồng Đội hiện nay là ai?",
+    "options": [
+      "Đồng chí Trần Hải Phú",
+      "Đồng chí Hồ Thị Thùy Trang",
+      "Đồng chí Nguyễn Thị Thu Hiền",
+      "Đồng chí Lê Minh Triết"
+    ],
+    "correct_idx": 1
+  },
+  {
+    "id": "chd_q66",
+    "num": 66,
+    "question": "Đâu là mô hình đã được triển khai thành công nhằm phát huy quyền tham gia của  trẻ em vào các vấn đề trẻ em?",
+    "options": [
+      "Mô hình Trường học thân thiện",
+      "Mô hình Ngôi nhà kế hoạch nhỏ",
+      "Mô hình Hội đồng Trẻ em",
+      "Mô hình Đôi bạn cùng tiến"
+    ],
+    "correct_idx": 2
+  },
+  {
+    "id": "chd_q67",
+    "num": 67,
+    "question": "Luật Trẻ em được Quốc hội nước Cộng hòa xã hội chủ nghĩa Việt Nam ký ban hành vào năm nào?",
+    "options": [
+      "Năm 2014",
+      "Năm 2015",
+      "Năm 2016",
+      "Năm 2017"
+    ],
+    "correct_idx": 2
+  },
+  {
+    "id": "chd_q68",
+    "num": 68,
+    "question": "Nội dung nào sau đây là một quyền của trẻ em được quy định trong Luật Trẻ em năm 2016?",
+    "options": [
+      "Quyền tự quyết mọi vấn đề mà không cần người giám hộ",
+      "Quyền không phải thực hiện nghĩa vụ học tập",
+      "Quyền được khai sinh và có quốc tịch",
+      "Quyền tham gia giao thông không cần người hướng dẫn"
+    ],
+    "correct_idx": 2
+  },
+  {
+    "id": "chd_q69",
+    "num": 69,
+    "question": "Để ngăn ngừa đuối nước, các em cần lưu ý điều gì?",
+    "options": [
+      "Có thể bơi một mình nếu đã biết bơi",
+      "Bơi ngay sau khi ăn no để có sức",
+      "Không chơi gần sông, ao, hồ, suối; bơi ở nơi có người lớn và cứu hộ; tuân thủ quy định; khởi động kỹ trước khi bơi",
+      "Chỉ cần mang phao là có thể bơi ở mọi nơi"
+    ],
+    "correct_idx": 2
+  },
+  {
+    "id": "chd_q70",
+    "num": 70,
+    "question": "Lúc ngồi trên thuyền, chúng ta cần chú ý điều gì?",
+    "options": [
+      "Đứng lên để dễ quan sát",
+      "Thò tay chân xuống nước cho mát",
+      "Mặc áo phao, ngồi ngay ngắn, không cho tay chân xuống nước",
+      "Có thể chạy nhảy nếu thuyền lớn"
+    ],
+    "correct_idx": 2
+  },
+  {
+    "id": "chd_q71",
+    "num": 71,
+    "question": "Người điều khiển phương tiện tham gia giao thông có được uống bia, rượu không?",
+    "options": [
+      "Được uống ít",
+      "Được uống nếu đi gần",
+      "Được uống khi trời tối",
+      "Tuyệt đối không uống bia, rượu khi tham gia giao thông"
+    ],
+    "correct_idx": 3
+  },
+  {
+    "id": "chd_q72",
+    "num": 72,
+    "question": "Khi bị cháy ở nhà cao tầng, các bạn sẽ thoát nạn như thế nào?",
+    "options": [
+      "Trốn trong phòng và khóa cửa",
+      "Đi thang máy xuống nhanh",
+      "Giữ bình tĩnh, nghe theo chỉ dẫn của người lớn hoặc chạy xuống bằng cầu thang bộ theo biển chỉ dẫn lối thoát hiểm",
+      "Leo ra ban công để chờ cứu hộ mà không báo ai"
+    ],
+    "correct_idx": 2
+  },
+  {
+    "id": "chd_q73",
+    "num": 73,
+    "question": "Điều đầu tiên khi xảy ra hỏa hoạn các bạn nên làm là gì?",
+    "options": [
+      "Thu dọn đồ đạc",
+      "Chạy thật nhanh ra ngoài không báo ai",
+      "Báo động có cháy",
+      "Tìm chỗ trốn an toàn"
+    ],
+    "correct_idx": 2
+  },
+  {
+    "id": "chd_q74",
+    "num": 74,
+    "question": "Số điện thoại của lực lượng Phòng cháy, chữa cháy và cứu hộ cứu nạn là gì?",
+    "options": [
+      "111",
+      "113",
+      "115",
+      "114"
+    ],
+    "correct_idx": 3
+  },
+  {
+    "id": "chd_q75",
+    "num": 75,
+    "question": "Những rủi ro và nguy cơ tiềm ẩn cho trẻ em trên không gian mạng là gì?",
+    "options": [
+      "Chỉ có nguy cơ mất mạng Internet",
+      "Chỉ có nguy cơ nghiện trò chơi điện tử",
+      "Thông tin xấu, độc; xâm phạm đời tư; bắt nạt; xâm hại tình dục",
+      "Không có nguy cơ nếu dùng điện thoại của bố mẹ"
+    ],
+    "correct_idx": 2
+  },
+  {
+    "id": "chd_q76",
+    "num": 76,
+    "question": "Tổng đài hỗ trợ trẻ em là số mấy?",
+    "options": [
+      "113",
+      "114",
+      "115",
+      "111"
+    ],
+    "correct_idx": 3
+  }
+]

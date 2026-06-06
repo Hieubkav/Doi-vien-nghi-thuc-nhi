@@ -1,14 +1,14 @@
 'use client';
 
-import React, { useState } from 'react';
-import { useGame, STAGES, BADGES } from '@/context/GameContext';
-import { StageSuccessModal } from './StageSuccessModal';
-import { Check, AlertCircle } from 'lucide-react';
+import React, { useState, useEffect } from 'react';
+import { useGame, STAGES } from '@/context/GameContext';
+import { GameHUD } from './GameHUD';
+import { Sparkles, Check, AlertCircle } from 'lucide-react';
 
 interface Hotspot {
   id: string;
   name: string;
-  x: number; // Tọa độ tương đối phần trăm (%)
+  x: number; // Tọa độ phần trăm (%) của SVG
   y: number;
   width: number;
   height: number;
@@ -19,50 +19,122 @@ const ERROR_HOTSPOTS: Hotspot[] = [
   {
     id: 'loi_tay_trai',
     name: 'Chào bằng tay trái',
-    x: 72, // Vị trí Bạn C ở bên phải
-    y: 20,
+    x: 70, // Vị trí Bạn C ở bên phải
+    y: 15,
     width: 15,
-    height: 15,
-    description: 'Bạn C đã chào bằng tay trái! Nghi thức Đội quy định bắt buộc phải chào bằng tay phải.'
+    height: 25,
+    description: 'Đội viên C chào bằng tay trái! Quy chế bắt buộc chào bằng tay phải.'
   },
   {
     id: 'loi_khan_lech',
-    name: 'Khăn quàng lệch hông',
-    x: 46, // Vị trí Bạn B ở giữa
-    y: 50,
-    width: 10,
-    height: 12,
-    description: 'Bạn B thắt khăn quàng bị lệch sang một bên sườn, hai vạt không cân đối.'
+    name: 'Khăn quàng lệch sườn',
+    x: 43, // Vị trí vạt khăn Bạn B ở giữa
+    y: 45,
+    width: 14,
+    height: 20,
+    description: 'Đội viên B thắt khăn quàng lệch hẳn sang bên hông trái, hai vạt lệch nhau.'
   },
   {
     id: 'loi_mat_lech',
     name: 'Mắt nhìn lệch hướng',
-    x: 45, // Vị trí đầu Bạn B ở giữa
-    y: 25,
-    width: 10,
-    height: 10,
-    description: 'Bạn B không tập trung nhìn thẳng hướng cờ, mà lại ngoảnh đầu nhìn đi nơi khác.'
+    x: 45, // Vị trí mặt xoay đầu Bạn B
+    y: 20,
+    width: 12,
+    height: 15,
+    description: 'Đội viên B không nhìn thẳng về hướng cờ mà ngoảnh mặt sang bên phải nghịch ngợm.'
   }
 ];
 
 export const SuaLoiNghiThucGame: React.FC = () => {
-  const { completeStage, goToStage } = useGame();
-  const [foundErrors, setFoundErrors] = useState<string[]>([]);
-  const [feedback, setFeedback] = useState('Hãy quan sát kỹ 3 bạn đội viên đang làm lễ chào cờ và bấm vào các điểm sai nghi thức!');
+  const { completeStageWithScore, setTransitionalState } = useGame();
+
+  // Trạng thái chơi game
+  const [score, setScore] = useState(1000);
+  const [timeRemaining, setTimeRemaining] = useState(35);
+  const [errors, setErrors] = useState(0);
+  const [rank, setRank] = useState<'S' | 'A' | 'B' | 'C'>('S');
+  const [isGameOver, setIsGameOver] = useState(false);
+  const [feedback, setFeedback] = useState('Di chuyển kính lúp trên hình vẽ và nhấp chuột vào 3 lỗi sai nghi thức để sửa lỗi trực tiếp!');
   
-  const [tryCount, setTryCount] = useState(1);
-  const [showModal, setShowModal] = useState(false);
+  const [foundErrors, setFoundErrors] = useState<string[]>([]);
 
-  const activeStage = STAGES.find(s => s.id === 'stage7')!;
-  const badge = BADGES[activeStage.badgeId];
+  const maxTime = 35;
 
-  // Nhấp vào màn hình hình vẽ (bằng toạ độ %)
+  // Đếm ngược thời gian
+  useEffect(() => {
+    if (isGameOver || timeRemaining <= 0) {
+      if (timeRemaining <= 0 && !isGameOver) {
+        setIsGameOver(true);
+        setFeedback('Hết giờ thám tử! Bạn chưa tìm đủ lỗi rồi.');
+      }
+      return;
+    }
+
+    const timer = setInterval(() => {
+      setTimeRemaining(prev => {
+        if (prev <= 25) {
+          setScore(s => Math.max(100, s - 15));
+        }
+        return prev - 1;
+      });
+    }, 1000);
+
+    return () => clearInterval(timer);
+  }, [timeRemaining, isGameOver]);
+
+  // Đánh giá Rank
+  useEffect(() => {
+    if (score >= 950) setRank('S');
+    else if (score >= 800) setRank('A');
+    else if (score >= 600) setRank('B');
+    else setRank('C');
+  }, [score]);
+
+  const playSound = (type: 'ding' | 'complete' | 'error') => {
+    try {
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      const AudioContext = window.AudioContext || (window as any).webkitAudioContext;
+      if (!AudioContext) return;
+      const ctx = new AudioContext();
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+
+      if (type === 'ding') {
+        osc.frequency.setValueAtTime(600, ctx.currentTime);
+        osc.frequency.setValueAtTime(900, ctx.currentTime + 0.08);
+        gain.gain.setValueAtTime(0.08, ctx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.01, ctx.currentTime + 0.2);
+        osc.start();
+        osc.stop(ctx.currentTime + 0.2);
+      } else if (type === 'complete') {
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(523, ctx.currentTime);
+        osc.frequency.setValueAtTime(659, ctx.currentTime + 0.1);
+        osc.frequency.setValueAtTime(784, ctx.currentTime + 0.2);
+        osc.frequency.setValueAtTime(1046, ctx.currentTime + 0.3);
+        gain.gain.setValueAtTime(0.12, ctx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.01, ctx.currentTime + 0.6);
+        osc.start();
+        osc.stop(ctx.currentTime + 0.6);
+      } else if (type === 'error') {
+        osc.type = 'sawtooth';
+        osc.frequency.setValueAtTime(150, ctx.currentTime);
+        gain.gain.setValueAtTime(0.15, ctx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.01, ctx.currentTime + 0.25);
+        osc.start();
+        osc.stop(ctx.currentTime + 0.25);
+      }
+    } catch (e) {}
+  };
+
   const handleSvgClick = (e: React.MouseEvent<SVGSVGElement>) => {
+    if (isGameOver) return;
     const rect = e.currentTarget.getBoundingClientRect();
     const clickX = ((e.clientX - rect.left) / rect.width) * 100;
     const clickY = ((e.clientY - rect.top) / rect.height) * 100;
 
-    // Kiểm tra xem nhấp chuột có trúng hotspot lỗi nào chưa được tìm thấy không
     let isHit = false;
     for (const hotspot of ERROR_HOTSPOTS) {
       const xMin = hotspot.x;
@@ -75,53 +147,56 @@ export const SuaLoiNghiThucGame: React.FC = () => {
         if (!foundErrors.includes(hotspot.id)) {
           const newFound = [...foundErrors, hotspot.id];
           setFoundErrors(newFound);
-          setFeedback(`Chính xác! Bạn đã phát hiện lỗi: ${hotspot.description}`);
+          playSound('ding');
+          setFeedback(`Đúng rồi! Bạn đã sửa lỗi: ${hotspot.description}`);
           
           if (newFound.length === ERROR_HOTSPOTS.length) {
-            setFeedback('Chúc mừng! Bạn đã xuất sắc phát hiện ra toàn bộ 3 lỗi sai nghi thức Đội.');
+            playSound('complete');
+            setIsGameOver(true);
+            setFeedback('Xuất sắc! Bạn đã phát hiện và sửa thành công toàn bộ 3 lỗi sai đội ngũ.');
+            
+            setTimeout(() => {
+              completeStageWithScore('stage7', score, rank);
+              setTransitionalState(true, 8); // Chuyển sang trạm 8
+            }, 1800);
           }
         } else {
-          setFeedback(`Lỗi này ("${hotspot.name}") bạn đã tìm thấy rồi! Hãy tìm lỗi khác.`);
+          setFeedback(`Lỗi này ("${hotspot.name}") bạn đã sửa xong rồi! Hãy tìm lỗi khác.`);
         }
         break;
       }
     }
 
     if (!isHit) {
-      setFeedback('Chưa chính xác! Điểm này của các bạn đội viên không có lỗi sai nghi thức.');
-      setTryCount(prev => prev + 1);
-    }
-  };
-
-  const handleComplete = () => {
-    if (foundErrors.length === ERROR_HOTSPOTS.length) {
-      const stars = tryCount === 1 ? 3 : tryCount === 2 ? 2 : 1;
-      completeStage('stage7', stars);
-      setShowModal(true);
+      playSound('error');
+      setErrors(prev => prev + 1);
+      setScore(prev => Math.max(100, prev - 100)); // Phạt trừ 100đ
+      setFeedback('Chưa chính xác! Điểm này của đội viên hoàn toàn đúng tác phong, hãy rà soát kỹ lại.');
     }
   };
 
   return (
     <div className="w-full max-w-4xl bg-card border border-border/40 rounded-3xl apple-shadow p-4 sm:p-8 flex flex-col justify-between min-h-auto animate-fade-in">
-      
-      {/* Header */}
-      <div className="mb-6 flex flex-col sm:flex-row sm:items-center justify-between border-b border-border/30 pb-4">
-        <div>
-          <h2 className="text-xl font-bold text-primary flex items-center">
-            Trạm 7: Sửa Lỗi Nghi Thức
-          </h2>
-          <p className="text-xs text-muted-foreground mt-1">
-            Nhiệm vụ: Hãy tinh mắt tìm ra 3 điểm vi phạm nghi thức Đội của các bạn học sinh trong hình vẽ dưới đây (Bấm trực tiếp vào điểm sai).
-          </p>
-        </div>
-        <div className="mt-2 sm:mt-0 px-3 py-1 bg-teal-600/10 text-teal-600 rounded-full text-xs font-semibold self-start sm:self-center">
-          Huy hiệu nhận được: Tinh mắt
-        </div>
+      {/* HUD Giao diện điểm, thời gian */}
+      <GameHUD 
+        score={score} 
+        timeRemaining={timeRemaining} 
+        maxTime={maxTime} 
+        errors={errors} 
+        rank={rank} 
+      />
+
+      <div className="mb-4 text-center">
+        <h2 className="text-xl font-bold text-primary">Trạm 7: Sửa Lỗi Nghi Thức</h2>
+        <p className="text-xs text-muted-foreground mt-0.5">
+          Nghi thức thám tử: Bấm sửa trực tiếp tư thế sai để huấn luyện đội hình hoàn hảo.
+        </p>
       </div>
 
       <div className="flex-1 flex flex-col lg:flex-row items-center justify-around gap-6 my-2">
-        {/* HÌNH VẼ SVG HOẠT CẢNH CHÀO CỜ */}
-        <div className="relative border-4 border-slate-700/25 rounded-2xl bg-sky-100/50 p-1 w-full max-w-lg aspect-[4/3] overflow-hidden apple-shadow">
+        
+        {/* SVG HÌNH VẼ ĐỘNG CHÀO CỜ */}
+        <div className="relative border-4 border-slate-700/25 rounded-2xl bg-sky-100/40 p-1 w-full max-w-lg aspect-[4/3] overflow-hidden apple-shadow">
           <svg
             width="100%"
             height="100%"
@@ -129,100 +204,140 @@ export const SuaLoiNghiThucGame: React.FC = () => {
             onClick={handleSvgClick}
             className="cursor-crosshair select-none"
           >
-            {/* Background Sân trường vẽ đơn giản */}
-            <rect x="0" y="0" width="400" height="300" fill="#bae6fd" /> {/* Bầu trời */}
+            {/* Background Sân trường bầu trời */}
+            <rect x="0" y="0" width="400" height="200" fill="#bae6fd" /> 
             <rect x="0" y="200" width="400" height="100" fill="#a3a3a3" /> {/* Sân bê tông */}
             
-            {/* Cột cờ Tổ Quốc bên trái */}
+            {/* Cột cờ Tổ Quốc */}
             <g stroke="#334155" strokeWidth="4">
-              <line x1="60" y1="220" x2="60" y2="40" /> {/* Cột gậy */}
-              {/* Đế cột cờ */}
+              <line x1="60" y1="220" x2="60" y2="40" /> 
               <polygon points="45,220 75,220 80,240 40,240" fill="#475569" strokeWidth="2" />
             </g>
             {/* Lá cờ đỏ sao vàng */}
             <rect x="62" y="44" width="45" height="30" fill="#ef4444" stroke="#334155" strokeWidth="1.5" />
             <polygon points="84,54 86,59 91,59 87,62 89,67 84,64 79,67 81,62 77,59 82,59" fill="#f59e0b" />
 
-            {/* VẼ 3 BẠN ĐỘI VIÊN */}
-
             {/* BẠN A: Bên trái (Đúng chuẩn) */}
             <g transform="translate(130, 110)">
-              {/* Thân */}
               <rect x="-12" y="35" width="24" height="45" rx="4" fill="#ffffff" stroke="#334155" strokeWidth="2" />
-              {/* Khăn quàng cân */}
               <polygon points="-8,35 8,35 0,42" fill="#ef4444" stroke="#334155" strokeWidth="1" />
               <polygon points="0,42 -3,60 0,55" fill="#ef4444" />
               <polygon points="0,42 3,59 0,55" fill="#ef4444" />
               <circle cx="0" cy="43" r="1.5" fill="#f59e0b" />
-              {/* Đầu & Mũ */}
+              
               <circle cx="0" cy="20" r="12" fill="#fed7aa" stroke="#334155" strokeWidth="2" />
               <polygon points="-10,8 10,7 6,0 -4,1" fill="#ffffff" stroke="#334155" strokeWidth="1.5" />
+              
               {/* Chào cờ đúng bằng tay phải */}
               <line x1="12" y1="38" x2="24" y2="23" stroke="#fed7aa" strokeWidth="3" strokeLinecap="round" />
               <line x1="24" y1="23" x2="10" y2="12" stroke="#fed7aa" strokeWidth="3" strokeLinecap="round" />
-              {/* Mắt nhìn thẳng cột cờ (bên trái) */}
+              
               <circle cx="-5" cy="18" r="1.5" fill="#334155" />
               <circle cx="-5" cy="18" r="0.5" fill="#ffffff" />
               <path d="M -5 25 Q 0 28, 5 25" fill="none" stroke="#334155" strokeWidth="1.5" />
             </g>
 
-            {/* BẠN B: Ở giữa (SAI: Khăn lệch & Mắt nhìn lệch) */}
+            {/* BẠN B: Ở giữa (LỖI: Khăn lệch & Mắt nhìn lệch) */}
             <g transform="translate(200, 110)">
-              {/* Thân */}
               <rect x="-12" y="35" width="24" height="45" rx="4" fill="#ffffff" stroke="#334155" strokeWidth="2" />
-              {/* LỖI: Khăn quàng lệch hông trái */}
-              <polygon points="-14,35 -2,38 -8,45" fill="#ef4444" stroke="#334155" strokeWidth="1" />
-              <polygon points="-8,45 -14,64 -8,58" fill="#ef4444" />
-              <polygon points="-8,45 -5,61 -8,58" fill="#ef4444" />
-              <circle cx="-8" cy="46" r="1.5" fill="#f59e0b" />
               
-              {/* Đầu xoay lệch hướng */}
-              <circle cx="0" cy="20" r="12" fill="#fed7aa" stroke="#334155" strokeWidth="2" />
-              <polygon points="-10,8 10,7 6,0 -4,1" fill="#ffffff" stroke="#334155" strokeWidth="1.5" />
-              {/* Chào đúng tay phải */}
-              <line x1="12" y1="38" x2="24" y2="23" stroke="#fed7aa" strokeWidth="3" strokeLinecap="round" />
-              <line x1="24" y1="23" x2="10" y2="12" stroke="#fed7aa" strokeWidth="3" strokeLinecap="round" />
-              {/* LỖI: Mắt nhìn sang bên phải màn hình (ngoảnh mặt đi) */}
-              <circle cx="5" cy="18" r="1.5" fill="#334155" />
-              <path d="M -2 25 Q 2 28, 6 25" fill="none" stroke="#334155" strokeWidth="1.5" />
+              {/* Khăn quàng đỏ của Bạn B */}
+              {foundErrors.includes('loi_khan_lech') ? (
+                /* ĐÃ SỬA: Khăn quàng thắt cân đối */
+                <g>
+                  <polygon points="-8,35 8,35 0,42" fill="#ef4444" stroke="#334155" strokeWidth="1" />
+                  <polygon points="0,42 -3,60 0,55" fill="#ef4444" />
+                  <polygon points="0,42 3,59 0,55" fill="#ef4444" />
+                  <circle cx="0" cy="43" r="1.5" fill="#f59e0b" />
+                </g>
+              ) : (
+                /* LỖI SAI: Khăn thắt lệch sang sườn trái */
+                <g>
+                  <polygon points="-14,35 -2,38 -8,45" fill="#ef4444" stroke="#334155" strokeWidth="1" />
+                  <polygon points="-8,45 -14,64 -8,58" fill="#ef4444" />
+                  <polygon points="-8,45 -5,61 -8,58" fill="#ef4444" />
+                  <circle cx="-8" cy="46" r="1.5" fill="#f59e0b" />
+                </g>
+              )}
+              
+              {/* Đầu Bạn B */}
+              <g transform={foundErrors.includes('loi_mat_lech') ? 'rotate(0)' : 'rotate(0)'}>
+                <circle cx="0" cy="20" r="12" fill="#fed7aa" stroke="#334155" strokeWidth="2" />
+                <polygon points="-10,8 10,7 6,0 -4,1" fill="#ffffff" stroke="#334155" strokeWidth="1.5" />
+                
+                {/* Tay chào đúng tay phải */}
+                <line x1="12" y1="38" x2="24" y2="23" stroke="#fed7aa" strokeWidth="3" strokeLinecap="round" />
+                <line x1="24" y1="23" x2="10" y2="12" stroke="#fed7aa" strokeWidth="3" strokeLinecap="round" />
+                
+                {foundErrors.includes('loi_mat_lech') ? (
+                  /* ĐÃ SỬA: Mắt nhìn thẳng cột cờ */
+                  <g>
+                    <circle cx="-5" cy="18" r="1.5" fill="#334155" />
+                    <path d="M -5 25 Q 0 28, 5 25" fill="none" stroke="#334155" strokeWidth="1.5" />
+                  </g>
+                ) : (
+                  /* LỖI SAI: Mặt ngoảnh sang phải, mắt liếc đi chỗ khác */
+                  <g>
+                    <circle cx="5" cy="18" r="1.5" fill="#334155" />
+                    <path d="M -2 25 Q 2 28, 6 25" fill="none" stroke="#334155" strokeWidth="1.5" />
+                  </g>
+                )}
+              </g>
             </g>
 
             {/* BẠN C: Bên phải (SAI: Chào bằng tay trái) */}
             <g transform="translate(270, 110)">
-              {/* Thân */}
               <rect x="-12" y="35" width="24" height="45" rx="4" fill="#ffffff" stroke="#334155" strokeWidth="2" />
-              {/* Khăn quàng cân */}
               <polygon points="-8,35 8,35 0,42" fill="#ef4444" stroke="#334155" strokeWidth="1" />
               <polygon points="0,42 -3,60 0,55" fill="#ef4444" />
               <polygon points="0,42 3,59 0,55" fill="#ef4444" />
               <circle cx="0" cy="43" r="1.5" fill="#f59e0b" />
-              {/* Đầu & Mũ */}
+              
               <circle cx="0" cy="20" r="12" fill="#fed7aa" stroke="#334155" strokeWidth="2" />
               <polygon points="-10,8 10,7 6,0 -4,1" fill="#ffffff" stroke="#334155" strokeWidth="1.5" />
-              {/* LỖI: Chào cờ bằng tay trái */}
-              <line x1="-12" y1="38" x2="-24" y2="23" stroke="#fed7aa" strokeWidth="3" strokeLinecap="round" />
-              <line x1="-24" y1="23" x2="-10" y2="12" stroke="#fed7aa" strokeWidth="3" strokeLinecap="round" />
-              {/* Mắt nhìn thẳng */}
+
+              {foundErrors.includes('loi_tay_trai') ? (
+                /* ĐÃ SỬA: Chào bằng tay phải đúng chuẩn */
+                <g>
+                  {/* Tay trái thõng dọc thân */}
+                  <line x1="-12" y1="38" x2="-12" y2="70" stroke="#fed7aa" strokeWidth="3" strokeLinecap="round" />
+                  {/* Tay phải chào */}
+                  <line x1="12" y1="38" x2="24" y2="23" stroke="#fed7aa" strokeWidth="3" strokeLinecap="round" />
+                  <line x1="24" y1="23" x2="10" y2="12" stroke="#fed7aa" strokeWidth="3" strokeLinecap="round" />
+                </g>
+              ) : (
+                /* LỖI SAI: Chào bằng tay trái */
+                <g>
+                  {/* Tay trái chào */}
+                  <line x1="-12" y1="38" x2="-24" y2="23" stroke="#fed7aa" strokeWidth="3" strokeLinecap="round" />
+                  <line x1="-24" y1="23" x2="-10" y2="12" stroke="#fed7aa" strokeWidth="3" strokeLinecap="round" />
+                  {/* Tay phải xuôi thân */}
+                  <line x1="12" y1="38" x2="12" y2="70" stroke="#fed7aa" strokeWidth="3" strokeLinecap="round" />
+                </g>
+              )}
+              
               <circle cx="-4" cy="18" r="1.5" fill="#334155" />
               <path d="M -4 25 Q 0 28, 4 25" fill="none" stroke="#334155" strokeWidth="1.5" />
             </g>
 
-            {/* VẼ VÒNG TRÒN ĐỎ ĐÁNH DẤU LỖI ĐÃ TÌM THẤY */}
+            {/* Vẽ vòng tròn xanh thêu khi đã tìm thấy và sửa thành công */}
             {foundErrors.includes('loi_tay_trai') && (
-              <circle cx="250" cy="125" r="16" fill="none" stroke="#dc2626" strokeWidth="3" strokeDasharray="3 2" />
+              <circle cx="250" cy="125" r="14" fill="none" stroke="#10b981" strokeWidth="2.5" />
             )}
             {foundErrors.includes('loi_khan_lech') && (
-              <circle cx="190" cy="155" r="12" fill="none" stroke="#dc2626" strokeWidth="3" strokeDasharray="3 2" />
+              <circle cx="190" cy="155" r="11" fill="none" stroke="#10b981" strokeWidth="2.5" />
             )}
             {foundErrors.includes('loi_mat_lech') && (
-              <circle cx="203" cy="127" r="14" fill="none" stroke="#dc2626" strokeWidth="3" strokeDasharray="3 2" />
+              <circle cx="203" cy="127" r="12" fill="none" stroke="#10b981" strokeWidth="2.5" />
             )}
           </svg>
         </div>
 
-        {/* BẢNG TÌM THẤY LỖI */}
+        {/* BẢNG TÌM THẤY LỖI DETECTIVE */}
         <div className="w-full max-w-sm bg-secondary/35 p-5 rounded-2xl border border-border/30">
-          <h3 className="text-sm font-bold text-primary mb-3">Danh sách lỗi sai cần tìm (3 lỗi):</h3>
+          <h3 className="text-xs font-extrabold text-primary uppercase tracking-wider mb-3.5">
+            Lịch trình sửa lỗi đội ngũ (3 lỗi):
+          </h3>
           
           <div className="space-y-3">
             {ERROR_HOTSPOTS.map((hotspot) => {
@@ -237,57 +352,36 @@ export const SuaLoiNghiThucGame: React.FC = () => {
                   }`}
                 >
                   <div className="flex items-center space-x-2">
-                    <span className={`w-4 h-4 rounded-full flex items-center justify-center text-[10px] font-bold ${
-                      isFound ? 'bg-emerald-600 text-white' : 'bg-slate-300'
+                    <span className={`w-5 h-5 rounded-lg flex items-center justify-center text-[10px] font-black ${
+                      isFound ? 'bg-emerald-600 text-white' : 'bg-secondary text-muted-foreground'
                     }`}>
                       {isFound ? '✓' : '?'}
                     </span>
                     <span className="text-xs font-bold">{hotspot.name}</span>
                   </div>
-                  {isFound && <span className="text-[10px] font-semibold text-emerald-600">Đã phát hiện!</span>}
+                  {isFound && <span className="text-[10px] font-bold text-emerald-600 bg-emerald-600/10 px-2 py-0.5 rounded-md">Đã sửa!</span>}
                 </div>
               );
             })}
           </div>
 
           <div className="mt-4 pt-3 border-t border-border/35 text-[10px] text-muted-foreground leading-relaxed">
-            *Gợi ý: Hãy chú ý xem bạn nào đang chào bằng tay không đúng quy định, bạn nào đứng không nghiêm túc và thắt khăn quàng lệch nhé.
+            <strong>Kính lúp thám tử gợi ý:</strong> Hãy chú ý vào cánh tay chào của Bạn C bên phải, thắt nút khăn quàng và hướng đầu xoay của Bạn B ở giữa.
           </div>
         </div>
       </div>
 
-      {/* FEEDBACK VÀ TIẾN TRÌNH */}
-      <div className="flex flex-col sm:flex-row items-center justify-between border-t border-border/30 pt-4 mt-6">
-        <div className="mb-3 sm:mb-0">
-          <div className="flex items-center space-x-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold bg-secondary text-primary border border-border/30">
-            <span className="max-w-[500px] leading-relaxed">{feedback}</span>
-          </div>
+      {/* FEEDBACK CỦA BẠN MĂNG NON */}
+      <div className="border-t border-border/30 pt-4 mt-4 flex items-center justify-between">
+        <div className={`flex items-center space-x-2.5 px-4 py-2.5 rounded-2xl text-xs font-bold w-full ${
+          feedback.includes('Chưa chính xác') 
+            ? 'bg-destructive/10 text-destructive border border-destructive/20 animate-shake' 
+            : 'bg-emerald-500/10 text-emerald-700 border border-emerald-500/20'
+        }`}>
+          <AlertCircle className="w-4 h-4 shrink-0" />
+          <span>{feedback}</span>
         </div>
-
-        {foundErrors.length === ERROR_HOTSPOTS.length && (
-          <button
-            onClick={handleComplete}
-            className="apple-button w-full sm:w-auto px-6 py-2.5 bg-primary text-primary-foreground hover:opacity-90 font-semibold rounded-xl text-sm apple-shadow cursor-pointer"
-          >
-            Hoàn thành trạm
-          </button>
-        )}
       </div>
-
-      {/* SUCCESS MODAL */}
-      <StageSuccessModal
-        isOpen={showModal}
-        stars={tryCount === 1 ? 3 : tryCount === 2 ? 2 : 1}
-        stageName={activeStage.name}
-        badgeName={badge.name}
-        badgeDescription={badge.description}
-        badgeIcon={badge.icon}
-        badgeColor={badge.color}
-        onNext={() => {
-          setShowModal(false);
-          goToStage(0);
-        }}
-      />
     </div>
   );
 };

@@ -1,432 +1,341 @@
 'use client';
 
-import React, { useState } from 'react';
-import { useGame, STAGES, BADGES } from '@/context/GameContext';
-import { StageSuccessModal } from './StageSuccessModal';
-import { Check, AlertCircle, HelpCircle } from 'lucide-react';
+import React, { useState, useEffect } from 'react';
+import { useGame, STAGES } from '@/context/GameContext';
+import { GameHUD } from './GameHUD';
+import { Sparkles, Check, AlertCircle } from 'lucide-react';
 
-interface Question {
-  id: number;
-  command: string; // "Nghiêm!", "Nghỉ!", "Chào!"
-  options: {
-    id: number;
-    svgType: 'nghiem' | 'nghi' | 'chao' | 'chao-sai' | 'nghiem-sai';
-    text: string;
-    isCorrect: boolean;
-  }[];
+interface TargetPostures {
+  command: string;
+  desc: string;
+  targetHeels: number; // Góc gót chữ V (Chuẩn: 60 độ)
+  targetArm: number;   // Góc xoay cánh tay phải chào (Chuẩn: 245 độ cho Chào, 180 độ cho Nghiêm)
+  targetHead: number;  // Hướng mắt xoay đầu (Chuẩn: 0 độ - nhìn thẳng)
 }
 
-const QUESTIONS: Question[] = [
+const COMMAND_SEQUENCE: TargetPostures[] = [
   {
-    id: 1,
     command: '“NGHIÊM!”',
-    options: [
-      {
-        id: 0,
-        svgType: 'nghi',
-        text: 'Tư thế đứng chùng 1 đầu gối, hai tay buông tự nhiên.',
-        isCorrect: false
-      },
-      {
-        id: 1,
-        svgType: 'nghiem',
-        text: 'Thân thẳng, mắt nhìn thẳng, hai gót chân chạm nhau tạo góc 60 độ (hình chữ V), hai tay khép thẳng dọc thân người.',
-        isCorrect: true
-      },
-      {
-        id: 2,
-        svgType: 'chao',
-        text: 'Tay phải giơ lên chào, các ngón tay khép sát đặt cách trán 5cm.',
-        isCorrect: false
-      }
-    ]
+    desc: 'Học sinh thẳng người, mắt nhìn thẳng, hai gót chân chạm nhau tạo góc chữ V 60 độ, tay dọc thân mình.',
+    targetHeels: 60,
+    targetArm: 180,
+    targetHead: 0
   },
   {
-    id: 2,
-    command: '“CHÀO!” (Động tác chào Đội)',
-    options: [
-      {
-        id: 0,
-        svgType: 'chao-sai',
-        text: 'Giơ tay chào nhưng khuỷu tay rủ xuôi dọc thân, các ngón tay xoè không khép sát.',
-        isCorrect: false
-      },
-      {
-        id: 1,
-        svgType: 'nghiem',
-        text: 'Thân thẳng đứng nghiêm chỉnh, mắt nhìn thẳng, hai tay ép sát dọc thân.',
-        isCorrect: false
-      },
-      {
-        id: 2,
-        svgType: 'chao',
-        text: 'Tay phải giơ lên, cánh tay chếch 45 độ, các ngón tay khép sát đặt trên mắt phải, ngón cái cách trán khoảng 5cm, mắt nhìn thẳng.',
-        isCorrect: true
-      }
-    ]
+    command: '“CHÀO!”',
+    desc: 'Tay phải giơ lên chào góc 45 độ, các ngón tay khép sát đặt cách trán khoảng 5cm, hai gót chân chữ V 60 độ.',
+    targetHeels: 60,
+    targetArm: 245,
+    targetHead: 0
   }
 ];
 
-// Định nghĩa component vẽ SVG cho các tư thế đội viên
-const PoseSVG: React.FC<{ type: string; className?: string }> = ({
-  type,
-  className = "w-20 h-28 sm:w-28 sm:h-36"
-}) => {
-  return (
-    <svg className={`select-none ${className}`} viewBox="0 0 120 150" xmlns="http://www.w3.org/2000/svg">
-      <ellipse cx="60" cy="138" rx="25" ry="4" fill="rgba(0, 0, 0, 0.08)" />
-      
-      {/* KHỚP CHÂN VÀ GIÀY */}
-      {type === 'nghiem' && (
-        <g stroke="#334155" strokeWidth="3" strokeLinecap="round">
-          {/* Chân thẳng khép chữ V */}
-          <line x1="56" y1="95" x2="56" y2="135" />
-          <line x1="64" y1="95" x2="64" y2="135" />
-          {/* Giày chữ V góc 60 độ */}
-          <path d="M 56 135 L 44 139 C 43 138, 55 133, 56 135" fill="#1e293b" />
-          <path d="M 64 135 L 76 139 C 77 138, 65 133, 64 135" fill="#1e293b" />
-        </g>
-      )}
-
-      {type === 'nghiem-sai' && (
-        <g stroke="#334155" strokeWidth="3" strokeLinecap="round">
-          {/* Chân dạng rộng ra hai bên */}
-          <line x1="56" y1="95" x2="44" y2="135" />
-          <line x1="64" y1="95" x2="76" y2="135" />
-          {/* Giày chĩa thẳng phía trước */}
-          <path d="M 44 135 L 38 139" fill="#1e293b" stroke="#334155" strokeWidth="3" />
-          <path d="M 76 135 L 82 139" fill="#1e293b" stroke="#334155" strokeWidth="3" />
-        </g>
-      )}
-
-      {(type === 'nghi' || type === 'chao' || type === 'chao-sai') && (
-        <g stroke="#334155" strokeWidth="3" strokeLinecap="round">
-          {/* Chân trái chùng nhẹ */}
-          <line x1="56" y1="95" x2="52" y2="135" />
-          {/* Chân phải thẳng */}
-          <line x1="64" y1="95" x2="64" y2="135" />
-          {/* Giày */}
-          <path d="M 52 135 L 40 137" fill="#1e293b" stroke="#334155" strokeWidth="3" />
-          <path d="M 64 135 L 76 137" fill="#1e293b" stroke="#334155" strokeWidth="3" />
-        </g>
-      )}
-
-      {/* THÂN NGƯỜI */}
-      <rect x="48" y="50" width="24" height="45" rx="5" fill="#ffffff" stroke="#334155" strokeWidth="2.5" />
-      <polygon points="53,50 57,55 60,50 63,55 67,50" fill="#ffffff" stroke="#334155" strokeWidth="1.5" />
-      <polygon points="55,50 65,50 60,55" fill="#ef4444" />
-      <circle cx="60" cy="56" r="1.5" fill="#f59e0b" />
-
-      {/* QUẦN / THẮT LƯNG */}
-      <rect x="48" y="85" width="24" height="10" fill="#1e3a8a" stroke="#334155" strokeWidth="2.5" />
-
-      {/* ĐẦU */}
-      <circle cx="60" cy="34" r="13" fill="#fed7aa" stroke="#334155" strokeWidth="2.5" />
-      {/* Mũ ca-lô */}
-      <polygon points="48,22 72,21 66,12 54,13" fill="#ffffff" stroke="#334155" strokeWidth="2" />
-      <line x1="48" y1="22" x2="72" y2="21" stroke="#ef4444" strokeWidth="2" />
-
-      {/* CÁNH TAY THEO TỪNG TƯ THẾ */}
-      {/* 1. Tư thế Nghiêm: Hai tay khép sát dọc thân */}
-      {type === 'nghiem' && (
-        <g stroke="#fed7aa" strokeWidth="4" strokeLinecap="round">
-          <line x1="46" y1="52" x2="44" y2="85" />
-          <line x1="74" y1="52" x2="76" y2="85" />
-          {/* Tay áo */}
-          <rect x="42" y="48" width="6" height="10" rx="1" fill="#ffffff" stroke="#334155" strokeWidth="2" />
-          <rect x="72" y="48" width="6" height="10" rx="1" fill="#ffffff" stroke="#334155" strokeWidth="2" />
-        </g>
-      )}
-
-      {/* 2. Tư thế Nghiêm sai: Tay chống hông nghịch ngợm */}
-      {type === 'nghiem-sai' && (
-        <g stroke="#334155" strokeWidth="2.5" strokeLinecap="round" fill="none">
-          {/* Tay chống hông */}
-          <path d="M 48 52 L 40 68 L 47 78" stroke="#fed7aa" strokeWidth="4" />
-          <path d="M 72 52 L 80 68 L 73 78" stroke="#fed7aa" strokeWidth="4" />
-          <rect x="43" y="48" width="6" height="10" rx="1" fill="#ffffff" stroke="#334155" strokeWidth="2" />
-          <rect x="71" y="48" width="6" height="10" rx="1" fill="#ffffff" stroke="#334155" strokeWidth="2" />
-        </g>
-      )}
-
-      {/* 3. Tư thế Nghỉ: Tay buông lỏng tự nhiên, thân chùng */}
-      {type === 'nghi' && (
-        <g stroke="#fed7aa" strokeWidth="4" strokeLinecap="round">
-          <line x1="46" y1="52" x2="42" y2="83" />
-          <line x1="74" y1="52" x2="78" y2="83" />
-          <rect x="42" y="48" width="6" height="10" rx="1" fill="#ffffff" stroke="#334155" strokeWidth="2" />
-          <rect x="72" y="48" width="6" height="10" rx="1" fill="#ffffff" stroke="#334155" strokeWidth="2" />
-        </g>
-      )}
-
-      {/* 4. Tư thế Chào Đội chuẩn: Tay phải giơ lên chào góc 45 độ, các ngón tay khép sát */}
-      {type === 'chao' && (
-        <g>
-          {/* Tay trái khép dọc thân */}
-          <line x1="46" y1="52" x2="44" y2="85" stroke="#fed7aa" strokeWidth="4" strokeLinecap="round" />
-          <rect x="42" y="48" width="6" height="10" rx="1" fill="#ffffff" stroke="#334155" strokeWidth="2" />
-          
-          {/* Tay phải giơ chào */}
-          {/* Cánh tay trên chéo lên */}
-          <line x1="74" y1="52" x2="88" y2="35" stroke="#fed7aa" strokeWidth="4" strokeLinecap="round" />
-          {/* Cánh tay dưới gập chéo hướng vào trán */}
-          <line x1="88" y1="35" x2="72" y2="24" stroke="#fed7aa" strokeWidth="4" strokeLinecap="round" />
-          {/* Bàn tay khép sát đặt chếch trên trán */}
-          <polygon points="72,24 67,20 68,18 73,22" fill="#fed7aa" stroke="#334155" strokeWidth="1" />
-          {/* Tay áo phải */}
-          <rect x="72" y="48" width="6" height="10" rx="1" fill="#ffffff" stroke="#334155" strokeWidth="2" transform="rotate(-30, 72, 48)" />
-        </g>
-      )}
-
-      {/* 5. Tư thế Chào Đội sai: Cùi chỏ thõng xuống, các ngón tay vểnh ra */}
-      {type === 'chao-sai' && (
-        <g>
-          {/* Tay trái dọc thân */}
-          <line x1="46" y1="52" x2="44" y2="85" stroke="#fed7aa" strokeWidth="4" strokeLinecap="round" />
-          <rect x="42" y="48" width="6" height="10" rx="1" fill="#ffffff" stroke="#334155" strokeWidth="2" />
-
-          {/* Tay phải chào sai: cùi chỏ hướng xuống, tay đưa ngang tai */}
-          <line x1="74" y1="52" x2="82" y2="48" stroke="#fed7aa" strokeWidth="4" strokeLinecap="round" />
-          <line x1="82" y1="48" x2="78" y2="28" stroke="#fed7aa" strokeWidth="4" strokeLinecap="round" />
-          {/* Các ngón tay xoè chĩa ra lung tung */}
-          <line x1="78" y1="28" x2="76" y2="20" stroke="#fed7aa" strokeWidth="2" />
-          <line x1="78" y1="28" x2="82" y2="22" stroke="#fed7aa" strokeWidth="2" />
-          <line x1="78" y1="28" x2="84" y2="25" stroke="#fed7aa" strokeWidth="2" />
-          <rect x="72" y="48" width="6" height="10" rx="1" fill="#ffffff" stroke="#334155" strokeWidth="2" />
-        </g>
-      )}
-    </svg>
-  );
-};
-
 export const TuTheDoiGame: React.FC = () => {
-  const { completeStage, goToStage } = useGame();
-  const [currentQuestionIdx, setCurrentQuestionIdx] = useState(0);
-  const [selectedOptionId, setSelectedOptionId] = useState<number | null>(null);
+  const { completeStageWithScore, setTransitionalState } = useGame();
   
-  // Game 2: Tìm lỗi sai tư thế
-  const [gameStep, setGameStep] = useState<1 | 2>(1); // 1: Trắc nghiệm, 2: Tìm lỗi sai
-  const [foundLoi, setFoundLoi] = useState<string | null>(null); // "tay-chao" | "chan-nghiem" | "gù"
-  
-  const [tryCount, setTryCount] = useState(1);
-  const [feedback, setFeedback] = useState('');
-  const [showModal, setShowModal] = useState(false);
+  const [currentIdx, setCurrentIdx] = useState(0);
+  const currentPost = COMMAND_SEQUENCE[currentIdx];
 
-  const activeStage = STAGES.find(s => s.id === 'stage2')!;
-  const badge = BADGES[activeStage.badgeId];
-  
-  const question = QUESTIONS[currentQuestionIdx];
+  // Trạng thái chơi game
+  const [score, setScore] = useState(1000);
+  const [timeRemaining, setTimeRemaining] = useState(40);
+  const [errors, setErrors] = useState(0);
+  const [rank, setRank] = useState<'S' | 'A' | 'B' | 'C'>('S');
+  const [isGameOver, setIsGameOver] = useState(false);
+  const [feedback, setFeedback] = useState('Kéo các thanh trượt bên dưới để chỉnh góc gót chân, góc cánh tay và hướng xoay đầu của đội viên!');
 
-  const handleAnswerQuestion = (optionId: number) => {
-    setSelectedOptionId(optionId);
-    const option = question.options.find(o => o.id === optionId)!;
-    if (option.isCorrect) {
-      setFeedback('Chính xác rồi! Tư thế này hoàn toàn đúng chuẩn Nghi thức Đội.');
-    } else {
-      setFeedback('Sai rồi! Bạn hãy quan sát kỹ lại tay, chân và hướng mắt của hình vẽ nhé.');
-      setTryCount(prev => prev + 1);
+  // Góc độ hiện tại do học sinh tinh chỉnh
+  const [heelsAngle, setHeelsAngle] = useState(0); // 0 đến 120 độ
+  const [armAngle, setArmAngle] = useState(90);    // 90 đến 270 độ (180 là xuôi tay, 245 là chào)
+  const [headAngle, setHeadAngle] = useState(-30);  // -60 đến 60 độ (0 là nhìn thẳng)
+
+  const maxTime = 40;
+
+  // Tính toán Rank chữ
+  useEffect(() => {
+    if (score >= 950) setRank('S');
+    else if (score >= 800) setRank('A');
+    else if (score >= 600) setRank('B');
+    else setRank('C');
+  }, [score]);
+
+  // Bộ đếm thời gian
+  useEffect(() => {
+    if (isGameOver || timeRemaining <= 0) {
+      if (timeRemaining <= 0 && !isGameOver) {
+        setIsGameOver(true);
+        setFeedback('Hết giờ rồi! Hãy nhấp thử thách lại để phá kỷ lục.');
+      }
+      return;
     }
+
+    const timer = setInterval(() => {
+      setTimeRemaining(prev => {
+        if (prev <= 30) {
+          setScore(s => Math.max(100, s - 12));
+        }
+        return prev - 1;
+      });
+    }, 1000);
+
+    return () => clearInterval(timer);
+  }, [timeRemaining, isGameOver]);
+
+  const playSound = (type: 'success' | 'complete' | 'error') => {
+    try {
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      const AudioContext = window.AudioContext || (window as any).webkitAudioContext;
+      if (!AudioContext) return;
+      const ctx = new AudioContext();
+      
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      
+      if (type === 'success') {
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(450, ctx.currentTime);
+        osc.frequency.setValueAtTime(600, ctx.currentTime + 0.1);
+        gain.gain.setValueAtTime(0.1, ctx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.01, ctx.currentTime + 0.2);
+        osc.start();
+        osc.stop(ctx.currentTime + 0.2);
+      } else if (type === 'complete') {
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(523, ctx.currentTime); // C5
+        osc.frequency.setValueAtTime(659, ctx.currentTime + 0.1); // E5
+        osc.frequency.setValueAtTime(784, ctx.currentTime + 0.2); // G5
+        osc.frequency.setValueAtTime(1046, ctx.currentTime + 0.3); // C6
+        gain.gain.setValueAtTime(0.12, ctx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.01, ctx.currentTime + 0.6);
+        osc.start();
+        osc.stop(ctx.currentTime + 0.6);
+      } else if (type === 'error') {
+        osc.type = 'sawtooth';
+        osc.frequency.setValueAtTime(150, ctx.currentTime);
+        gain.gain.setValueAtTime(0.15, ctx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.01, ctx.currentTime + 0.25);
+        osc.start();
+        osc.stop(ctx.currentTime + 0.25);
+      }
+    } catch (e) {}
   };
 
-  const handleNextQuestion = () => {
-    setSelectedOptionId(null);
-    setFeedback('');
-    if (currentQuestionIdx < QUESTIONS.length - 1) {
-      setCurrentQuestionIdx(currentQuestionIdx + 1);
-    } else {
-      setGameStep(2); // Chuyển sang phần 2: Tìm lỗi sai
-    }
-  };
+  const handleCheckPose = () => {
+    // Độ sai lệch cho phép là ±10 độ
+    const isHeelsCorrect = Math.abs(heelsAngle - currentPost.targetHeels) <= 12;
+    const isArmCorrect = Math.abs(armAngle - currentPost.targetArm) <= 15;
+    const isHeadCorrect = Math.abs(headAngle - currentPost.targetHead) <= 15;
 
-  const handleSelectLoi = (loiType: string) => {
-    setFoundLoi(loiType);
-    if (loiType === 'chao-sai') {
-      setFeedback('Quá xuất sắc! Bạn đã phát hiện ra lỗi sai: Tay giơ quá thấp, khuỷu tay rủ dọc thân người và các ngón tay không khép sát nhau.');
+    if (isHeelsCorrect && isArmCorrect && isHeadCorrect) {
+      playSound('success');
+      setFeedback(`Tuyệt vời! Tư thế ${currentPost.command} đã được điều chỉnh hoàn toàn đúng chuẩn.`);
+      
+      if (currentIdx < COMMAND_SEQUENCE.length - 1) {
+        setTimeout(() => {
+          setCurrentIdx(prev => prev + 1);
+          setFeedback('Bước tiếp theo: Hãy điều chỉnh tư thế mới!');
+          // Reset slider về sai lệch để chỉnh tiếp
+          setHeelsAngle(20);
+          setArmAngle(130);
+          setHeadAngle(45);
+        }, 1200);
+      } else {
+        playSound('complete');
+        setIsGameOver(true);
+        setTimeout(() => {
+          completeStageWithScore('stage2', score, rank);
+          setTransitionalState(true, 3); // Chuyển sang trạm 3
+        }, 1500);
+      }
     } else {
-      setFeedback('Chưa đúng! Tư thế này không có lỗi nghi thức, hãy nhìn tư thế của bạn còn lại.');
-      setTryCount(prev => prev + 1);
+      playSound('error');
+      setErrors(prev => prev + 1);
+      setScore(prev => Math.max(100, prev - 100)); // Phạt trừ 100 điểm
+      
+      // Gợi ý chỗ sai
+      let hint = '';
+      if (!isHeelsCorrect) hint += 'Gót chân chữ V chưa chuẩn 60 độ. ';
+      if (!isArmCorrect) hint += 'Cánh tay phải chưa đặt đúng góc quy chuẩn. ';
+      if (!isHeadCorrect) hint += 'Đầu và hướng nhìn chưa hướng thẳng về phía trước.';
+      
+      setFeedback(`Chưa chính xác! ${hint}`);
     }
-  };
-
-  const handleComplete = () => {
-    const stars = tryCount === 1 ? 3 : tryCount === 2 ? 2 : 1;
-    completeStage('stage2', stars);
-    setShowModal(true);
   };
 
   return (
-    <div className="w-full max-w-4xl bg-card border border-border/40 rounded-3xl apple-shadow p-4 sm:p-8 flex flex-col justify-between min-h-[auto]">
-      
-      {/* Header */}
-      <div className="mb-6 flex flex-col sm:flex-row sm:items-center justify-between border-b border-border/30 pb-4">
-        <div>
-          <h2 className="text-xl font-bold text-primary flex items-center">
-            Trạm 2: Tư Thế Chào Đội
-          </h2>
-          <p className="text-xs text-muted-foreground mt-1">
-            {gameStep === 1
-              ? 'Nhiệm vụ: Chọn hình ảnh biểu diễn tư thế đúng theo hiệu lệnh được đưa ra.'
-              : 'Nhiệm vụ: Tìm ra hình ảnh đội viên thực hiện sai động tác chào Đội dưới đây.'}
-          </p>
+    <div className="w-full max-w-4xl bg-card border border-border/40 rounded-3xl apple-shadow p-4 sm:p-8 flex flex-col justify-between min-h-auto">
+      {/* HUD Giao diện điểm, thời gian */}
+      <GameHUD 
+        score={score} 
+        timeRemaining={timeRemaining} 
+        maxTime={maxTime} 
+        errors={errors} 
+        rank={rank} 
+      />
+
+      <div className="mb-4 text-center">
+        <h2 className="text-xl font-bold text-primary">Trạm 2: Tư Thế Chào Đội</h2>
+        <p className="text-xs text-muted-foreground mt-0.5">
+          Chỉnh khớp tư thế: Lắp ghép chính xác góc cánh tay, gót chân và hướng mắt.
+        </p>
+      </div>
+
+      {/* Hiệu lệnh chỉ huy */}
+      <div className="text-center bg-secondary/50 py-3.5 px-6 rounded-2xl border border-border/30 max-w-md mx-auto mb-6 w-full">
+        <span className="text-[10px] font-bold text-muted-foreground uppercase tracking-widest">Hiệu lệnh chỉ huy:</span>
+        <h3 className="text-xl font-black text-red-600 mt-0.5">{currentPost.command}</h3>
+        <p className="text-[11px] text-muted-foreground mt-1 leading-normal">
+          {currentPost.desc}
+        </p>
+      </div>
+
+      <div className="flex-1 flex flex-col md:flex-row items-center justify-around gap-6 py-2">
+        {/* KHU VỰC VẼ NHÂN VẬT DYNAMIC SVG */}
+        <div className="relative border-4 border-slate-700/25 rounded-2xl bg-sky-100/40 p-4 w-full max-w-xs aspect-[4/4.5] flex items-center justify-center overflow-hidden apple-shadow">
+          <svg width="220" height="240" viewBox="0 0 120 150" xmlns="http://www.w3.org/2000/svg" className="select-none overflow-visible">
+            <ellipse cx="60" cy="138" rx="25" ry="4" fill="rgba(0, 0, 0, 0.08)" />
+            
+            {/* KHỚP CHÂN & GIÀY GÓC HEELS DYNAMIC */}
+            <g stroke="#334155" strokeWidth="3" strokeLinecap="round">
+              {/* Chân trái */}
+              <line x1="56" y1="95" x2="56" y2="135" />
+              {/* Chân phải */}
+              <line x1="64" y1="95" x2="64" y2="135" />
+              
+              {/* Giày trái xoay theo góc heelsAngle / 2 */}
+              <g transform={`rotate(${-heelsAngle / 2}, 56, 135)`}>
+                <path d="M 56 135 L 44 139 C 43 138, 55 133, 56 135" fill="#1e293b" />
+              </g>
+              {/* Giày phải xoay ngược lại */}
+              <g transform={`rotate(${heelsAngle / 2}, 64, 135)`}>
+                <path d="M 64 135 L 76 139 C 77 138, 65 133, 64 135" fill="#1e293b" />
+              </g>
+            </g>
+
+            {/* THÂN NGƯỜI */}
+            <rect x="48" y="50" width="24" height="45" rx="5" fill="#ffffff" stroke="#334155" strokeWidth="2.5" />
+            <polygon points="53,50 57,55 60,50 63,55 67,50" fill="#ffffff" stroke="#334155" strokeWidth="1.5" />
+            <polygon points="55,50 65,50 60,55" fill="#ef4444" />
+            <circle cx="60" cy="56" r="1.5" fill="#f59e0b" />
+            <rect x="48" y="85" width="24" height="10" fill="#1e3a8a" stroke="#334155" strokeWidth="2.5" />
+
+            {/* ĐẦU DYNAMIC (Xoay theo headAngle) */}
+            <g transform={`rotate(${headAngle}, 60, 34)`} className="transition-transform duration-200">
+              <circle cx="60" cy="34" r="13" fill="#fed7aa" stroke="#334155" strokeWidth="2.5" />
+              
+              {/* Khuôn mặt cười */}
+              <circle cx="56" cy="32" r="1.2" fill="#334155" />
+              <circle cx="64" cy="32" r="1.2" fill="#334155" />
+              <path d="M 57 39 Q 60 42, 63 39" fill="none" stroke="#334155" strokeWidth="1" strokeLinecap="round" />
+
+              {/* Mũ ca-lô */}
+              <polygon points="48,22 72,21 66,12 54,13" fill="#ffffff" stroke="#334155" strokeWidth="2" />
+              <line x1="48" y1="22" x2="72" y2="21" stroke="#ef4444" strokeWidth="2" />
+            </g>
+
+            {/* TAY TRÁI DỌC THÂN */}
+            <line x1="46" y1="52" x2="44" y2="85" stroke="#fed7aa" strokeWidth="4.5" strokeLinecap="round" />
+            <rect x="42" y="48" width="6" height="10" rx="1" fill="#ffffff" stroke="#334155" strokeWidth="2" />
+
+            {/* TAY PHẢI DYNAMIC (Khớp vai phải ở (74, 52), xoay góc armAngle) */}
+            <g transform={`rotate(${armAngle - 180}, 74, 52)`} className="transition-transform duration-200">
+              {/* Cánh tay trên */}
+              <line x1="74" y1="52" x2="74" y2="85" stroke="#fed7aa" strokeWidth="4.5" strokeLinecap="round" />
+              <rect x="71" y="48" width="6" height="10" rx="1" fill="#ffffff" stroke="#334155" strokeWidth="2" />
+              
+              {/* Nếu gập tay chào ở tư thế ArmAngle cao */}
+              {armAngle > 200 && (
+                <g transform="translate(0, 0)">
+                  {/* Cùi chỏ gập chào */}
+                  <line x1="74" y1="85" x2="58" y2="92" stroke="#fed7aa" strokeWidth="4.5" strokeLinecap="round" />
+                </g>
+              )}
+            </g>
+          </svg>
         </div>
-        <div className="mt-2 sm:mt-0 px-3 py-1 bg-blue-600/10 text-blue-600 rounded-full text-xs font-semibold self-start sm:self-center">
-          Huy hiệu nhận được: Kỷ luật
+
+        {/* PHÒNG ĐIỀU CHỈNH KHỚP - CÁC THANH SLIDERS */}
+        <div className="w-full max-w-sm bg-secondary/35 p-5 rounded-2xl border border-border/30 space-y-4">
+          <h3 className="text-xs font-extrabold text-primary uppercase tracking-wider mb-2">
+            Thanh trượt góc độ khớp xương:
+          </h3>
+
+          {/* 1. Slider Gót Chân */}
+          <div className="space-y-1">
+            <div className="flex justify-between text-[11px] font-bold text-muted-foreground">
+              <span>Góc hai gót chân (hình chữ V)</span>
+              <span className="text-red-flag font-extrabold">{heelsAngle}° (Chuẩn: 60°)</span>
+            </div>
+            <input 
+              type="range" 
+              min="0" 
+              max="120" 
+              value={heelsAngle}
+              onChange={(e) => setHeelsAngle(parseInt(e.target.value, 10))}
+              className="w-full h-1.5 bg-secondary rounded-lg appearance-none cursor-pointer accent-red-flag"
+            />
+          </div>
+
+          {/* 2. Slider Cánh Tay */}
+          <div className="space-y-1">
+            <div className="flex justify-between text-[11px] font-bold text-muted-foreground">
+              <span>Góc nâng cánh tay phải chào</span>
+              <span className="text-red-flag font-extrabold">
+                {armAngle}° (Chuẩn: {currentPost.command === '“NGHIÊM!”' ? '180°' : '245°'})
+              </span>
+            </div>
+            <input 
+              type="range" 
+              min="90" 
+              max="270" 
+              value={armAngle}
+              onChange={(e) => setArmAngle(parseInt(e.target.value, 10))}
+              className="w-full h-1.5 bg-secondary rounded-lg appearance-none cursor-pointer accent-red-flag"
+            />
+          </div>
+
+          {/* 3. Slider Xoay Đầu */}
+          <div className="space-y-1">
+            <div className="flex justify-between text-[11px] font-bold text-muted-foreground">
+              <span>Hướng xoay đầu & mắt nhìn</span>
+              <span className="text-red-flag font-extrabold">{headAngle}° (Chuẩn: 0°)</span>
+            </div>
+            <input 
+              type="range" 
+              min="-60" 
+              max="60" 
+              value={headAngle}
+              onChange={(e) => setHeadAngle(parseInt(e.target.value, 10))}
+              className="w-full h-1.5 bg-secondary rounded-lg appearance-none cursor-pointer accent-red-flag"
+            />
+          </div>
+
+          {/* Nút kiểm tra tư thế */}
+          <button
+            onClick={handleCheckPose}
+            disabled={isGameOver}
+            className="apple-button w-full py-3 bg-primary text-primary-foreground hover:opacity-90 font-extrabold rounded-2xl apple-shadow flex items-center justify-center space-x-1.5 cursor-pointer text-xs sm:text-sm"
+          >
+            <Sparkles className="w-4 h-4 fill-current text-amber-400 animate-spin" />
+            <span>KIỂM TRA TƯ THẾ ĐỘI VIÊN</span>
+          </button>
         </div>
       </div>
 
-      {/* PHẦN 1: TRẮC NGHIỆM TƯ THẾ ĐÚNG */}
-      {gameStep === 1 ? (
-        <div className="flex-1 flex flex-col justify-between">
-          <div className="space-y-6">
-            {/* Hiệu lệnh chỉ huy */}
-            <div className="text-center bg-secondary/40 py-5 px-6 rounded-2xl border border-border/30 max-w-md mx-auto">
-              <span className="text-xs font-bold text-muted-foreground uppercase tracking-widest">Hiệu lệnh của Chỉ huy:</span>
-              <h3 className="text-2xl font-extrabold text-red-600 mt-1 animate-pulse">{question.command}</h3>
-            </div>
-
-            {/* Các tùy chọn hình ảnh */}
-            <div className="grid grid-cols-3 gap-2 sm:gap-6 max-w-3xl mx-auto mt-6">
-              {question.options.map((option) => (
-                <div
-                  key={option.id}
-                  onClick={() => selectedOptionId === null && handleAnswerQuestion(option.id)}
-                  className={`border-2 rounded-2xl p-2 sm:p-4 flex flex-col items-center cursor-pointer transition-all duration-300 ${
-                    selectedOptionId !== null
-                      ? option.isCorrect
-                        ? 'border-emerald-600 bg-emerald-600/5'
-                        : selectedOptionId === option.id
-                        ? 'border-destructive bg-destructive/5'
-                        : 'border-border/30 opacity-60'
-                      : 'border-border/60 hover:border-border hover:scale-102'
-                  }`}
-                >
-                  <PoseSVG type={option.svgType} className="w-16 h-22 xs:w-20 xs:h-26 sm:w-28 sm:h-36" />
-                  <p className="text-[10px] sm:text-xs font-semibold text-center text-primary mt-2 sm:mt-4 leading-tight sm:leading-relaxed line-clamp-4">
-                    {option.text}
-                  </p>
-                </div>
-              ))}
-            </div>
-          </div>
-
-          {/* Feedback và nút chuyển tiếp */}
-          <div className="flex flex-col sm:flex-row items-center justify-between border-t border-border/30 pt-4 mt-6">
-            <div className="mb-3 sm:mb-0">
-              {feedback && (
-                <div className={`flex items-center space-x-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold ${
-                  feedback.includes('Chính xác')
-                    ? 'bg-emerald-600/10 text-emerald-600'
-                    : 'bg-destructive/10 text-destructive'
-                }`}>
-                  {feedback.includes('Chính xác') ? <Check className="w-3.5 h-3.5" /> : <AlertCircle className="w-3.5 h-3.5" />}
-                  <span>{feedback}</span>
-                </div>
-              )}
-            </div>
-
-            {selectedOptionId !== null && (
-              <button
-                onClick={handleNextQuestion}
-                className="apple-button w-full sm:w-auto px-6 py-2.5 bg-primary text-primary-foreground hover:opacity-90 font-semibold rounded-xl text-sm apple-shadow cursor-pointer"
-              >
-                {currentQuestionIdx < QUESTIONS.length - 1 ? 'Hiệu lệnh tiếp theo' : 'Tiến vào Vòng Tìm Lỗi'}
-              </button>
-            )}
-          </div>
+      {/* FEEDBACK MĂNG NON */}
+      <div className="border-t border-border/30 pt-4 mt-4 flex items-center justify-between">
+        <div className={`flex items-center space-x-2.5 px-4 py-2.5 rounded-2xl text-xs font-bold w-full ${
+          feedback.includes('Chưa chính xác') 
+            ? 'bg-destructive/10 text-destructive border border-destructive/20 animate-shake' 
+            : 'bg-emerald-500/10 text-emerald-700 border border-emerald-500/20'
+        }`}>
+          <AlertCircle className="w-4 h-4 shrink-0" />
+          <span>{feedback}</span>
         </div>
-      ) : (
-        /* PHẦN 2: TÌM LỖI SAI NGHI THỨC */
-        <div className="flex-1 flex flex-col justify-between">
-          <div className="space-y-6">
-            <div className="text-center mb-4">
-              <h3 className="text-base font-bold text-primary">
-                Tìm lỗi sai: Nhấp chọn bạn đội viên thực hiện ĐỘNG TÁC CHÀO ĐỘI SAI dưới đây?
-              </h3>
-            </div>
-
-            <div className="flex flex-row gap-4 sm:gap-8 justify-center max-w-md mx-auto">
-              {/* Bạn bên trái: Chào Đội chuẩn (chao) */}
-              <div
-                onClick={() => foundLoi === null && handleSelectLoi('chao')}
-                className={`border-2 rounded-3xl p-3 sm:p-5 flex-1 max-w-[160px] flex flex-col items-center cursor-pointer transition-all duration-300 relative ${
-                  foundLoi !== null
-                    ? foundLoi === 'chao'
-                      ? 'border-border/30 opacity-50'
-                      : 'border-border/30'
-                    : 'border-border/60 hover:border-emerald-600/40 hover:bg-emerald-500/5'
-                }`}
-              >
-                <PoseSVG type="chao" className="w-20 h-26 sm:w-28 sm:h-36" />
-                <span className="text-xs font-bold text-primary mt-3">Bạn A</span>
-                {foundLoi === 'chao' && (
-                  <span className="absolute top-2 right-2 bg-secondary/80 text-primary text-[8px] px-1.5 py-0.5 rounded-full font-bold">
-                    Đúng
-                  </span>
-                )}
-              </div>
-
-              {/* Bạn bên phải: Chào Đội sai (chao-sai) */}
-              <div
-                onClick={() => foundLoi === null && handleSelectLoi('chao-sai')}
-                className={`border-2 rounded-3xl p-3 sm:p-5 flex-1 max-w-[160px] flex flex-col items-center cursor-pointer transition-all duration-300 relative ${
-                  foundLoi !== null
-                    ? foundLoi === 'chao-sai'
-                      ? 'border-emerald-600 bg-emerald-600/5'
-                      : 'border-border/30'
-                    : 'border-border/60 hover:border-destructive/40 hover:bg-destructive/5'
-                }`}
-              >
-                <PoseSVG type="chao-sai" className="w-20 h-26 sm:w-28 sm:h-36" />
-                <span className="text-xs font-bold text-primary mt-3">Bạn B</span>
-                {foundLoi === 'chao-sai' && (
-                  <span className="absolute top-2 right-2 bg-emerald-600 text-white text-[8px] px-1.5 py-0.5 rounded-full font-bold">
-                    Sai lỗi!
-                  </span>
-                )}
-              </div>
-            </div>
-          </div>
-
-          <div className="flex flex-col sm:flex-row items-center justify-between border-t border-border/30 pt-4 mt-6">
-            <div className="mb-3 sm:mb-0">
-              {feedback && (
-                <div className={`flex items-center space-x-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold ${
-                  feedback.includes('Quá xuất sắc')
-                    ? 'bg-emerald-600/10 text-emerald-600'
-                    : 'bg-destructive/10 text-destructive'
-                }`}>
-                  {feedback.includes('Quá xuất sắc') ? <Check className="w-3.5 h-3.5" /> : <AlertCircle className="w-3.5 h-3.5" />}
-                  <span className="max-w-[500px] leading-relaxed">{feedback}</span>
-                </div>
-              )}
-            </div>
-
-            {foundLoi === 'chao-sai' && (
-              <button
-                onClick={handleComplete}
-                className="apple-button w-full sm:w-auto px-6 py-2.5 bg-primary text-primary-foreground hover:opacity-90 font-semibold rounded-xl text-sm apple-shadow cursor-pointer"
-              >
-                Nhận huy hiệu
-              </button>
-            )}
-          </div>
-        </div>
-      )}
-
-      {/* MODAL SUCCESS */}
-      <StageSuccessModal
-        isOpen={showModal}
-        stars={tryCount === 1 ? 3 : tryCount === 2 ? 2 : 1}
-        stageName={activeStage.name}
-        badgeName={badge.name}
-        badgeDescription={badge.description}
-        badgeIcon={badge.icon}
-        badgeColor={badge.color}
-        onNext={() => {
-          setShowModal(false);
-          goToStage(0);
-        }}
-      />
+      </div>
     </div>
   );
 };
