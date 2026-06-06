@@ -79,14 +79,24 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
     const savedCurrentStage = localStorage.getItem('doi_vien_current_stage');
 
     if (savedName && savedClass) {
-      setPlayerName(savedName);
-      setPlayerClass(savedClass);
-      setIsGameStarted(true);
+      setTimeout(() => {
+        setPlayerName(savedName);
+        setPlayerClass(savedClass);
+        setIsGameStarted(true);
+      }, 0);
     }
-    if (savedCompleted) setCompletedStages(JSON.parse(savedCompleted));
-    if (savedScores) setStageScores(JSON.parse(savedScores));
-    if (savedBadges) setBadges(JSON.parse(savedBadges));
-    if (savedCurrentStage) setCurrentStage(parseInt(savedCurrentStage, 10));
+    if (savedCompleted) {
+      setTimeout(() => setCompletedStages(JSON.parse(savedCompleted)), 0);
+    }
+    if (savedScores) {
+      setTimeout(() => setStageScores(JSON.parse(savedScores)), 0);
+    }
+    if (savedBadges) {
+      setTimeout(() => setBadges(JSON.parse(savedBadges)), 0);
+    }
+    if (savedCurrentStage) {
+      setTimeout(() => setCurrentStage(parseInt(savedCurrentStage, 10)), 0);
+    }
   }, []);
 
   const startGame = (name: string, clazz: string) => {

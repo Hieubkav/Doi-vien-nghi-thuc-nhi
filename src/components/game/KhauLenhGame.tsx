@@ -88,7 +88,7 @@ export const KhauLenhGame: React.FC = () => {
   };
 
   return (
-    <div className="w-full max-w-3xl bg-card border border-border/40 rounded-3xl apple-shadow p-6 sm:p-8 flex flex-col justify-between min-h-[520px]">
+    <div className="w-full max-w-3xl bg-card border border-border/40 rounded-3xl apple-shadow p-4 sm:p-8 flex flex-col justify-between min-h-auto animate-fade-in">
       
       {/* Header */}
       <div className="mb-6 flex flex-col sm:flex-row sm:items-center justify-between border-b border-border/30 pb-4">
@@ -105,20 +105,20 @@ export const KhauLenhGame: React.FC = () => {
         </div>
       </div>
 
-      <div className="flex-1 flex flex-col justify-center my-4">
+      <div className="flex-1 flex flex-col justify-center my-2">
         {/* TÌNH HUỐNG CHỈ HUY */}
-        <div className="flex items-start space-x-4 mb-6">
+        <div className="flex items-start space-x-2.5 sm:space-x-4 mb-4 sm:mb-6">
           {/* Avatar Cô tổng phụ trách */}
-          <div className="w-12 h-12 rounded-2xl bg-purple-600 text-white flex items-center justify-center font-extrabold text-sm shrink-0 apple-shadow animate-pulse">
+          <div className="w-10 h-10 sm:w-12 sm:h-12 rounded-xl sm:rounded-2xl bg-purple-600 text-white flex items-center justify-center font-extrabold text-xs sm:text-sm shrink-0 apple-shadow animate-pulse">
             TPT
           </div>
-          <div className="bg-secondary/40 p-4 rounded-2xl border border-border/30 relative flex-1">
+          <div className="bg-secondary/40 p-3 sm:p-4 rounded-2xl border border-border/30 relative flex-1">
             {/* Mũi tên chỉ vào avatar */}
-            <div className="absolute left-0 top-5 -translate-x-1.5 w-3 h-3 bg-secondary border-b border-l border-border/30 rotate-45 hidden sm:block"></div>
-            <span className="text-[10px] font-bold text-purple-600 uppercase tracking-widest block mb-1">
+            <div className="absolute left-0 top-4 sm:top-5 -translate-x-1.5 w-3 h-3 bg-secondary border-b border-l border-border/30 rotate-45 hidden sm:block"></div>
+            <span className="text-[9px] sm:text-[10px] font-bold text-purple-600 uppercase tracking-widest block mb-1">
               Cô Tổng phụ trách đặt câu hỏi:
             </span>
-            <p className="text-xs sm:text-sm font-bold text-primary leading-relaxed">
+            <p className="text-[11px] sm:text-sm font-bold text-primary leading-relaxed">
               Tình huống {scenario.id}: {scenario.situation}
             </p>
           </div>

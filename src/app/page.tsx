@@ -13,10 +13,10 @@ import { LeChaoCoGame } from '@/components/game/LeChaoCoGame';
 import { SuaLoiNghiThucGame } from '@/components/game/SuaLoiNghiThucGame';
 import { SemaphoreGame } from '@/components/game/SemaphoreGame';
 import { Certificate } from '@/components/game/Certificate';
-import { Award, BookOpen, User, Play, Sparkles } from 'lucide-react';
+import { BookOpen, User, Play } from 'lucide-react';
 
 export default function Home() {
-  const { isGameStarted, currentStage, startGame, playerName, playerClass } = useGame();
+  const { isGameStarted, currentStage, startGame } = useGame();
   
   // Local state cho form nhập liệu ban đầu
   const [nameInput, setNameInput] = useState('');

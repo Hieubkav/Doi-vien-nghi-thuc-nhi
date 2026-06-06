@@ -102,7 +102,7 @@ export const DoiHinhGame: React.FC = () => {
   };
 
   // Nhấp vào ô lưới để đặt học sinh đã chọn vào
-  const handleCellClick = (x: number, y: number, isTarget: boolean) => {
+  const handleCellClick = (x: number, y: number) => {
     if (!selectedStudentId) {
       // Nếu không chọn học sinh nào nhưng nhấn vào ô có học sinh -> gỡ học sinh đó ra
       const studentAtPos = getStudentAtPos(x, y);
@@ -188,7 +188,7 @@ export const DoiHinhGame: React.FC = () => {
   };
 
   return (
-    <div className="w-full max-w-4xl bg-card border border-border/40 rounded-3xl apple-shadow p-6 sm:p-8 flex flex-col justify-between min-h-[580px]">
+    <div className="w-full max-w-4xl bg-card border border-border/40 rounded-3xl apple-shadow p-4 sm:p-8 flex flex-col justify-between min-h-[auto]">
       
       {/* Header */}
       <div className="mb-6 flex flex-col sm:flex-row sm:items-center justify-between border-b border-border/30 pb-4">
@@ -213,7 +213,7 @@ export const DoiHinhGame: React.FC = () => {
           </div>
           
           {/* Lưới 7x6 đại diện cho sân trường */}
-          <div className="grid grid-cols-7 gap-1 bg-emerald-700/15 p-2 rounded-2xl border border-emerald-700/20 max-w-full">
+          <div className="grid grid-cols-7 gap-0.5 sm:gap-1 bg-emerald-700/15 p-1 sm:p-2 rounded-2xl border border-emerald-700/20 max-w-full">
             {Array.from({ length: 6 }, (_, y) => (
               <div key={y} className="contents">
                 {Array.from({ length: 7 }, (_, x) => {
@@ -224,8 +224,8 @@ export const DoiHinhGame: React.FC = () => {
                   return (
                     <div
                       key={`${x}-${y}`}
-                      onClick={() => handleCellClick(x, y, isTarget)}
-                      className={`w-10 h-10 sm:w-12 sm:h-12 rounded-xl flex items-center justify-center cursor-pointer transition-all duration-200 relative ${
+                      onClick={() => handleCellClick(x, y)}
+                      className={`w-8 h-8 xs:w-9 xs:h-9 sm:w-11 sm:h-11 md:w-12 md:h-12 rounded-lg sm:rounded-xl flex items-center justify-center cursor-pointer transition-all duration-200 relative ${
                         student
                           ? 'bg-red-flag text-white font-extrabold shadow-md transform scale-95'
                           : isTarget
@@ -236,13 +236,13 @@ export const DoiHinhGame: React.FC = () => {
                       {student ? (
                         /* Đội viên hoạt hình thu nhỏ */
                         <div className="flex flex-col items-center justify-center">
-                          <div className="w-5 h-5 rounded-full bg-orange-200 border border-slate-700 flex items-center justify-center text-[8px] font-black text-slate-800">
+                          <div className="w-4 h-4 sm:w-5 sm:h-5 rounded-full bg-orange-200 border border-slate-700 flex items-center justify-center text-[7px] sm:text-[8px] font-black text-slate-800">
                             ☺
                           </div>
-                          <span className="text-[7px] font-bold uppercase tracking-tighter mt-0.5">{student.name}</span>
+                          <span className="text-[6px] sm:text-[7px] font-bold uppercase tracking-tighter mt-0.5 leading-none">{student.name}</span>
                         </div>
                       ) : (
-                        isTarget && <span className="text-[8px] font-bold text-red-500/60">Đích</span>
+                        isTarget && <span className="text-[6px] sm:text-[8px] font-bold text-red-500/60">Đích</span>
                       )}
                     </div>
                   );
@@ -256,7 +256,7 @@ export const DoiHinhGame: React.FC = () => {
         <div className="w-full max-w-sm bg-secondary/30 p-4 rounded-2xl border border-border/30">
           <h3 className="text-xs font-bold text-primary mb-3">Danh sách Đội viên cần xếp hàng:</h3>
           
-          <div className="flex flex-wrap gap-2.5 mb-4">
+          <div className="flex flex-wrap gap-1.5 sm:gap-2.5 mb-4">
             {students.map((student) => {
               const isPlaced = student.currentPos !== null;
               const isSelected = student.id === selectedStudentId;
@@ -265,7 +265,7 @@ export const DoiHinhGame: React.FC = () => {
                 <button
                   key={student.id}
                   onClick={() => !isPlaced && handleSelectStudent(student.id)}
-                  className={`apple-button px-3 py-2 rounded-xl border text-xs font-bold flex items-center space-x-1.5 cursor-pointer ${
+                  className={`apple-button px-2.5 py-1.5 sm:px-3 sm:py-2 rounded-xl border text-[10px] sm:text-xs font-bold flex items-center space-x-1.5 cursor-pointer ${
                     isPlaced
                       ? 'bg-secondary/40 border-border/20 text-muted-foreground cursor-not-allowed opacity-50'
                       : isSelected
@@ -278,7 +278,7 @@ export const DoiHinhGame: React.FC = () => {
                     ☺
                   </div>
                   <span>{student.name}</span>
-                  {isPlaced && <span className="text-[9px] text-emerald-600 font-bold">(Đã xếp)</span>}
+                  {isPlaced && <span className="text-[8px] text-emerald-600 font-bold ml-1">(Đã xếp)</span>}
                 </button>
               );
             })}

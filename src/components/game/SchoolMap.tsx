@@ -26,16 +26,16 @@ export const SchoolMap: React.FC = () => {
   };
 
   return (
-    <div className="w-full max-w-5xl bg-card border border-border/40 rounded-3xl apple-shadow p-6 sm:p-8 flex flex-col justify-between min-h-[600px] animate-fade-in">
+    <div className="w-full max-w-5xl bg-card border border-border/40 rounded-3xl apple-shadow p-4 sm:p-8 flex flex-col justify-between min-h-auto animate-fade-in">
       
       {/* Khung chào mừng học sinh */}
-      <div className="mb-8 flex flex-col md:flex-row md:items-center justify-between bg-gradient-to-r from-red-flag/10 to-amber-500/10 p-5 rounded-2xl border border-red-flag/20">
+      <div className="mb-6 flex flex-col md:flex-row md:items-center justify-between bg-gradient-to-r from-red-flag/10 to-amber-500/10 p-4 sm:p-5 rounded-2xl border border-red-flag/20">
         <div>
-          <h2 className="text-xl font-bold text-primary flex items-center">
+          <h2 className="text-base sm:text-xl font-bold text-primary flex items-center">
             Chào mừng Chi đội trưởng <span className="text-red-600 ml-1.5">{playerName}</span>!
           </h2>
-          <p className="text-xs text-muted-foreground mt-1 max-w-xl">
-            Lớp: <strong>{playerClass}</strong>. Bạn đang chuẩn bị tham gia Hội thi "Nghi thức Đội cấp trường". Hãy hoàn thành lần lượt 8 trạm thử thách dưới đây để được tuyển chọn vào đội hình chính thức!
+          <p className="text-[11px] sm:text-xs text-muted-foreground mt-1 max-w-xl">
+            Lớp: <strong>{playerClass}</strong>. Bạn đang chuẩn bị tham gia Hội thi &quot;Nghi thức Đội cấp trường&quot;. Hãy hoàn thành lần lượt 8 trạm thử thách dưới đây để được tuyển chọn vào đội hình chính thức!
           </p>
         </div>
         
@@ -43,16 +43,16 @@ export const SchoolMap: React.FC = () => {
         {allStagesCompleted && (
           <button
             onClick={() => goToStage(9)} // Sang trang chứng nhận
-            className="apple-button mt-4 md:mt-0 px-6 py-3.5 bg-gradient-to-r from-amber-500 to-red-flag text-white font-extrabold rounded-2xl apple-shadow flex items-center justify-center space-x-2 animate-bounce cursor-pointer"
+            className="apple-button mt-4 md:mt-0 px-5 py-3 sm:px-6 sm:py-3.5 bg-gradient-to-r from-amber-500 to-red-flag text-white font-extrabold rounded-2xl apple-shadow flex items-center justify-center space-x-2 animate-bounce cursor-pointer text-xs sm:text-sm"
           >
-            <Sparkles className="w-5 h-5" />
+            <Sparkles className="w-4 h-4 sm:w-5 sm:h-5" />
             <span>NHẬN CHỨNG NHẬN NGAY</span>
           </button>
         )}
       </div>
 
       {/* DANH SÁCH CÁC TRẠM CHƠI TRÊN BẢN ĐỒ */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-6 mb-8">
         {STAGES.map((stage) => {
           const isCompleted = completedStages.includes(stage.id);
           const score = stageScores[stage.id] || 0;
@@ -62,15 +62,13 @@ export const SchoolMap: React.FC = () => {
           // Để thân thiện, cho phép chơi bất kỳ trạm nào bất cứ lúc nào!
           const isOpen = true; 
 
-          // Lấy icon động từ Lucide cho huy hiệu
-          const IconComponent = (Icons as any)[stageBadge.icon] || Award;
           const location = getStageLocationName(stage.id);
 
           return (
             <div
               key={stage.id}
               onClick={() => isOpen && goToStage(stage.num)}
-              className={`border rounded-2xl p-5 cursor-pointer flex flex-col justify-between h-[210px] relative transition-all duration-300 ${
+              className={`border rounded-2xl p-3.5 sm:p-5 cursor-pointer flex flex-col justify-between h-[160px] xs:h-[185px] sm:h-[210px] relative transition-all duration-300 ${
                 isCompleted
                   ? 'bg-emerald-600/5 border-emerald-600/30 hover:border-emerald-600'
                   : 'bg-card border-border/60 hover:border-primary apple-shadow-hover'
@@ -78,19 +76,19 @@ export const SchoolMap: React.FC = () => {
             >
               {/* Huy hiệu nhỏ hiển thị ở góc khi đã hoàn thành */}
               {isCompleted && (
-                <div className="absolute top-4 right-4 w-8 h-8 rounded-lg bg-emerald-600 text-white flex items-center justify-center apple-shadow animate-scale-in" title={stageBadge.name}>
-                  <CheckCircle className="w-4 h-4" />
+                <div className="absolute top-3 right-3 w-6 h-6 sm:w-8 sm:h-8 rounded-lg bg-emerald-600 text-white flex items-center justify-center apple-shadow animate-scale-in" title={stageBadge.name}>
+                  <CheckCircle className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
                 </div>
               )}
 
               <div>
-                <span className="text-[10px] font-extrabold text-muted-foreground uppercase tracking-wider block">
+                <span className="text-[9px] sm:text-[10px] font-extrabold text-muted-foreground uppercase tracking-wider block">
                   Trạm {stage.num} • {location}
                 </span>
-                <h3 className="text-sm font-bold text-primary mt-1 line-clamp-1">
+                <h3 className="text-xs sm:text-sm font-bold text-primary mt-1 line-clamp-1">
                   {stage.name}
                 </h3>
-                <p className="text-[11px] text-muted-foreground leading-normal mt-1.5 line-clamp-3">
+                <p className="text-[10px] sm:text-[11px] text-muted-foreground leading-normal mt-1 sm:mt-1.5 line-clamp-2 xs:line-clamp-3">
                   {stage.description}
                 </p>
               </div>

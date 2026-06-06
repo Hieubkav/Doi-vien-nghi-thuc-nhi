@@ -68,13 +68,12 @@ const QUESTIONS: Question[] = [
 ];
 
 // Định nghĩa component vẽ SVG cho các tư thế đội viên
-const PoseSVG: React.FC<{ type: string; width?: number; height?: number }> = ({
+const PoseSVG: React.FC<{ type: string; className?: string }> = ({
   type,
-  width = 120,
-  height = 150
+  className = "w-20 h-28 sm:w-28 sm:h-36"
 }) => {
   return (
-    <svg width={width} height={height} viewBox="0 0 120 150" className="select-none" xmlns="http://www.w3.org/2000/svg">
+    <svg className={`select-none ${className}`} viewBox="0 0 120 150" xmlns="http://www.w3.org/2000/svg">
       <ellipse cx="60" cy="138" rx="25" ry="4" fill="rgba(0, 0, 0, 0.08)" />
       
       {/* KHỚP CHÂN VÀ GIÀY */}
@@ -256,7 +255,7 @@ export const TuTheDoiGame: React.FC = () => {
   };
 
   return (
-    <div className="w-full max-w-4xl bg-card border border-border/40 rounded-3xl apple-shadow p-6 sm:p-8 flex flex-col justify-between min-h-[550px]">
+    <div className="w-full max-w-4xl bg-card border border-border/40 rounded-3xl apple-shadow p-4 sm:p-8 flex flex-col justify-between min-h-[auto]">
       
       {/* Header */}
       <div className="mb-6 flex flex-col sm:flex-row sm:items-center justify-between border-b border-border/30 pb-4">
@@ -286,12 +285,12 @@ export const TuTheDoiGame: React.FC = () => {
             </div>
 
             {/* Các tùy chọn hình ảnh */}
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-6 max-w-3xl mx-auto mt-6">
+            <div className="grid grid-cols-3 gap-2 sm:gap-6 max-w-3xl mx-auto mt-6">
               {question.options.map((option) => (
                 <div
                   key={option.id}
                   onClick={() => selectedOptionId === null && handleAnswerQuestion(option.id)}
-                  className={`border-2 rounded-2xl p-4 flex flex-col items-center cursor-pointer transition-all duration-300 ${
+                  className={`border-2 rounded-2xl p-2 sm:p-4 flex flex-col items-center cursor-pointer transition-all duration-300 ${
                     selectedOptionId !== null
                       ? option.isCorrect
                         ? 'border-emerald-600 bg-emerald-600/5'
@@ -301,8 +300,8 @@ export const TuTheDoiGame: React.FC = () => {
                       : 'border-border/60 hover:border-border hover:scale-102'
                   }`}
                 >
-                  <PoseSVG type={option.svgType} />
-                  <p className="text-xs font-semibold text-center text-primary mt-4 leading-relaxed">
+                  <PoseSVG type={option.svgType} className="w-16 h-22 xs:w-20 xs:h-26 sm:w-28 sm:h-36" />
+                  <p className="text-[10px] sm:text-xs font-semibold text-center text-primary mt-2 sm:mt-4 leading-tight sm:leading-relaxed line-clamp-4">
                     {option.text}
                   </p>
                 </div>
@@ -345,11 +344,11 @@ export const TuTheDoiGame: React.FC = () => {
               </h3>
             </div>
 
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-8 max-w-lg mx-auto">
+            <div className="flex flex-row gap-4 sm:gap-8 justify-center max-w-md mx-auto">
               {/* Bạn bên trái: Chào Đội chuẩn (chao) */}
               <div
                 onClick={() => foundLoi === null && handleSelectLoi('chao')}
-                className={`border-2 rounded-3xl p-5 flex flex-col items-center cursor-pointer transition-all duration-300 relative ${
+                className={`border-2 rounded-3xl p-3 sm:p-5 flex-1 max-w-[160px] flex flex-col items-center cursor-pointer transition-all duration-300 relative ${
                   foundLoi !== null
                     ? foundLoi === 'chao'
                       ? 'border-border/30 opacity-50'
@@ -357,11 +356,11 @@ export const TuTheDoiGame: React.FC = () => {
                     : 'border-border/60 hover:border-emerald-600/40 hover:bg-emerald-500/5'
                 }`}
               >
-                <PoseSVG type="chao" width={140} height={170} />
-                <span className="text-xs font-bold text-primary mt-4">Bạn A</span>
+                <PoseSVG type="chao" className="w-20 h-26 sm:w-28 sm:h-36" />
+                <span className="text-xs font-bold text-primary mt-3">Bạn A</span>
                 {foundLoi === 'chao' && (
-                  <span className="absolute top-3 right-3 bg-secondary/80 text-primary text-[10px] px-2 py-0.5 rounded-full font-bold">
-                    Tư thế đúng
+                  <span className="absolute top-2 right-2 bg-secondary/80 text-primary text-[8px] px-1.5 py-0.5 rounded-full font-bold">
+                    Đúng
                   </span>
                 )}
               </div>
@@ -369,7 +368,7 @@ export const TuTheDoiGame: React.FC = () => {
               {/* Bạn bên phải: Chào Đội sai (chao-sai) */}
               <div
                 onClick={() => foundLoi === null && handleSelectLoi('chao-sai')}
-                className={`border-2 rounded-3xl p-5 flex flex-col items-center cursor-pointer transition-all duration-300 relative ${
+                className={`border-2 rounded-3xl p-3 sm:p-5 flex-1 max-w-[160px] flex flex-col items-center cursor-pointer transition-all duration-300 relative ${
                   foundLoi !== null
                     ? foundLoi === 'chao-sai'
                       ? 'border-emerald-600 bg-emerald-600/5'
@@ -377,11 +376,11 @@ export const TuTheDoiGame: React.FC = () => {
                     : 'border-border/60 hover:border-destructive/40 hover:bg-destructive/5'
                 }`}
               >
-                <PoseSVG type="chao-sai" width={140} height={170} />
-                <span className="text-xs font-bold text-primary mt-4">Bạn B</span>
+                <PoseSVG type="chao-sai" className="w-20 h-26 sm:w-28 sm:h-36" />
+                <span className="text-xs font-bold text-primary mt-3">Bạn B</span>
                 {foundLoi === 'chao-sai' && (
-                  <span className="absolute top-3 right-3 bg-emerald-600 text-white text-[10px] px-2 py-0.5 rounded-full font-bold">
-                    Phát hiện lỗi!
+                  <span className="absolute top-2 right-2 bg-emerald-600 text-white text-[8px] px-1.5 py-0.5 rounded-full font-bold">
+                    Sai lỗi!
                   </span>
                 )}
               </div>

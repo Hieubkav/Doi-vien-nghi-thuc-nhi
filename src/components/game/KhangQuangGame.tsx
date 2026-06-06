@@ -23,7 +23,7 @@ const CORRECT_STEPS: Step[] = [
 export const KhangQuangGame: React.FC = () => {
   const { completeStage, goToStage } = useGame();
   const [selectedSteps, setSelectedSteps] = useState<Step[]>([]);
-  const [availableSteps, setAvailableSteps] = useState<Step[]>(
+  const [availableSteps, setAvailableSteps] = useState<Step[]>(() =>
     [...CORRECT_STEPS].sort(() => Math.random() - 0.5) // Trộn ngẫu nhiên
   );
   
@@ -90,7 +90,7 @@ export const KhangQuangGame: React.FC = () => {
   };
 
   return (
-    <div className="w-full max-w-4xl bg-card border border-border/40 rounded-3xl apple-shadow p-6 sm:p-8 flex flex-col justify-between min-h-[550px]">
+    <div className="w-full max-w-4xl bg-card border border-border/40 rounded-3xl apple-shadow p-4 sm:p-8 flex flex-col justify-between min-h-[auto]">
       
       {/* Khung giới thiệu màn chơi */}
       <div className="mb-6 flex flex-col sm:flex-row sm:items-center justify-between border-b border-border/30 pb-4">
@@ -115,28 +115,28 @@ export const KhangQuangGame: React.FC = () => {
             <h3 className="text-sm font-semibold text-primary mb-3 flex items-center">
               Quy trình thắt khăn quàng (1 đến 5)
             </h3>
-            <div className="grid grid-cols-1 sm:grid-cols-5 gap-3">
+            <div className="grid grid-cols-5 gap-1.5 sm:gap-3">
               {[0, 1, 2, 3, 4].map((index) => {
                 const step = selectedSteps[index];
                 return (
                   <div
                     key={index}
                     onClick={() => step && handleRemoveStep(step)}
-                    className={`h-24 sm:h-32 border-2 border-dashed rounded-2xl flex flex-col items-center justify-center p-3 text-center cursor-pointer transition-all duration-300 relative ${
+                    className={`h-16 xs:h-20 sm:h-32 border-2 border-dashed rounded-xl sm:rounded-2xl flex flex-col items-center justify-center p-1 sm:p-3 text-center cursor-pointer transition-all duration-300 relative ${
                       step
                         ? 'border-red-flag/40 bg-red-flag/5 hover:bg-red-flag/10 shadow-sm animate-scale-in'
                         : 'border-border/60 hover:border-border'
                     }`}
                   >
-                    <span className="absolute top-2 left-3 text-[10px] font-bold text-muted-foreground">
-                      Bước {index + 1}
+                    <span className="absolute top-1 left-1.5 text-[8px] sm:text-[10px] font-bold text-muted-foreground">
+                      B.{index + 1}
                     </span>
                     {step ? (
-                      <p className="text-xs font-semibold text-primary leading-tight mt-3">
+                      <p className="text-[8px] sm:text-xs font-semibold text-primary leading-tight mt-1 sm:mt-3 line-clamp-4">
                         {step.text}
                       </p>
                     ) : (
-                      <span className="text-xs text-muted-foreground/50">Thả vào đây</span>
+                      <span className="text-[9px] sm:text-xs text-muted-foreground/45 leading-none">Thả</span>
                     )}
                   </div>
                 );
@@ -152,9 +152,9 @@ export const KhangQuangGame: React.FC = () => {
                 <button
                   key={step.id}
                   onClick={() => handleSelectStep(step)}
-                  className="apple-button px-4 py-3 bg-card hover:bg-secondary/40 text-left text-xs font-semibold text-primary rounded-xl border border-border/50 apple-shadow-hover flex items-center max-w-sm cursor-pointer"
+                  className="apple-button px-2.5 py-2 sm:px-4 sm:py-3 bg-card hover:bg-secondary/40 text-left text-[10px] sm:text-xs font-semibold text-primary rounded-xl border border-border/50 apple-shadow-hover flex items-center max-w-[280px] sm:max-w-sm cursor-pointer"
                 >
-                  <span className="w-5 h-5 rounded-lg bg-secondary flex items-center justify-center text-[10px] text-muted-foreground mr-2 font-bold shrink-0">
+                  <span className="w-4 h-4 rounded bg-secondary flex items-center justify-center text-[9px] text-muted-foreground mr-1.5 font-bold shrink-0">
                     ?
                   </span>
                   <span>{step.text}</span>

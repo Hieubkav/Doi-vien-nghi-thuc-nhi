@@ -24,7 +24,7 @@ const CEREMONY_STEPS: CeremonyStep[] = [
 export const LeChaoCoGame: React.FC = () => {
   const { completeStage, goToStage } = useGame();
   const [selectedSteps, setSelectedSteps] = useState<CeremonyStep[]>([]);
-  const [availableSteps, setAvailableSteps] = useState<CeremonyStep[]>(
+  const [availableSteps, setAvailableSteps] = useState<CeremonyStep[]>(() =>
     [...CEREMONY_STEPS].sort(() => Math.random() - 0.5) // Trộn ngẫu nhiên
   );
   
@@ -79,7 +79,7 @@ export const LeChaoCoGame: React.FC = () => {
   };
 
   return (
-    <div className="w-full max-w-4xl bg-card border border-border/40 rounded-3xl apple-shadow p-6 sm:p-8 flex flex-col justify-between min-h-[550px]">
+    <div className="w-full max-w-4xl bg-card border border-border/40 rounded-3xl apple-shadow p-4 sm:p-8 flex flex-col justify-between min-h-auto">
       
       {/* Header */}
       <div className="mb-6 flex flex-col sm:flex-row sm:items-center justify-between border-b border-border/30 pb-4">
@@ -99,32 +99,32 @@ export const LeChaoCoGame: React.FC = () => {
       {!isSuccess ? (
         <div className="flex-1 flex flex-col">
           {/* Hàng trên: Quy trình lễ chào cờ */}
-          <div className="mb-8">
+          <div className="mb-6">
             <h3 className="text-sm font-semibold text-primary mb-3">
               Trình tự Lễ Chào cờ (Từ bước 1 đến 6)
             </h3>
-            <div className="grid grid-cols-1 sm:grid-cols-6 gap-2">
+            <div className="grid grid-cols-3 sm:grid-cols-6 gap-1.5 sm:gap-2">
               {[0, 1, 2, 3, 4, 5].map((index) => {
                 const step = selectedSteps[index];
                 return (
                   <div
                     key={index}
                     onClick={() => step && handleRemoveStep(step)}
-                    className={`h-24 sm:h-36 border-2 border-dashed rounded-2xl flex flex-col items-center justify-center p-2 text-center cursor-pointer transition-all duration-300 relative ${
+                    className={`h-16 xs:h-20 sm:h-36 border-2 border-dashed rounded-xl sm:rounded-2xl flex flex-col items-center justify-center p-1 sm:p-2 text-center cursor-pointer transition-all duration-300 relative ${
                       step
                         ? 'border-indigo-600/40 bg-indigo-600/5 hover:bg-indigo-600/10 shadow-sm animate-scale-in'
                         : 'border-border/60 hover:border-border'
                     }`}
                   >
-                    <span className="absolute top-1.5 left-2 text-[9px] font-bold text-muted-foreground">
-                      Bước {index + 1}
+                    <span className="absolute top-1 left-1.5 text-[8px] sm:text-[9px] font-bold text-muted-foreground">
+                      B.{index + 1}
                     </span>
                     {step ? (
-                      <p className="text-[10px] sm:text-xs font-bold text-primary leading-snug mt-3">
+                      <p className="text-[8px] xs:text-[9px] sm:text-xs font-bold text-primary leading-tight mt-1.5 sm:mt-3 line-clamp-3 sm:line-clamp-none">
                         {step.text}
                       </p>
                     ) : (
-                      <span className="text-[10px] text-muted-foreground/45">Chưa đặt</span>
+                      <span className="text-[9px] sm:text-xs text-muted-foreground/45">Thả</span>
                     )}
                   </div>
                 );
@@ -135,14 +135,14 @@ export const LeChaoCoGame: React.FC = () => {
           {/* Hàng dưới: Các thẻ hành động */}
           <div className="mb-6 flex-1">
             <h3 className="text-sm font-semibold text-primary mb-3">Các thẻ hành động</h3>
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 sm:gap-3">
               {availableSteps.map((step) => (
                 <button
                   key={step.id}
                   onClick={() => handleSelectStep(step)}
-                  className="apple-button w-full px-4 py-3 bg-card hover:bg-secondary/40 text-left text-xs font-bold text-primary rounded-xl border border-border/50 apple-shadow-hover flex items-center cursor-pointer"
+                  className="apple-button w-full px-3 py-2 sm:px-4 sm:py-3 bg-card hover:bg-secondary/40 text-left text-[10px] sm:text-xs font-bold text-primary rounded-xl border border-border/50 apple-shadow-hover flex items-center cursor-pointer"
                 >
-                  <span className="w-5 h-5 rounded-lg bg-secondary flex items-center justify-center text-[10px] text-muted-foreground mr-2 font-bold shrink-0">
+                  <span className="w-4 h-4 sm:w-5 sm:h-5 rounded-lg bg-secondary flex items-center justify-center text-[8px] sm:text-[10px] text-muted-foreground mr-2 font-bold shrink-0">
                     ?
                   </span>
                   <span>{step.text}</span>

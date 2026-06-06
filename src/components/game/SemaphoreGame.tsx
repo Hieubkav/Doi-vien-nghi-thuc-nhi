@@ -151,6 +151,7 @@ export const SemaphoreGame: React.FC = () => {
   // Giả lập âm thanh nhảy bằng Web Audio API
   const playJumpSound = () => {
     try {
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
       const AudioContext = window.AudioContext || (window as any).webkitAudioContext;
       if (!AudioContext) return;
       const ctx = new AudioContext();
@@ -173,6 +174,7 @@ export const SemaphoreGame: React.FC = () => {
   // Giả lập âm thanh sai
   const playFailSound = () => {
     try {
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
       const AudioContext = window.AudioContext || (window as any).webkitAudioContext;
       if (!AudioContext) return;
       const ctx = new AudioContext();
@@ -192,20 +194,20 @@ export const SemaphoreGame: React.FC = () => {
     } catch (e) {}
   };
 
-  // Reset khi chuyển tab
-  useEffect(() => {
+  const changeTab = (tab: 'study' | 'challenge') => {
+    setActiveTab(tab);
     setFeedback(
-      activeTab === 'study'
+      tab === 'study'
         ? 'Hãy bấm chọn các chữ cái từ A đến Z ở bảng dưới để xem tư thế vẫy cờ Semaphore tương ứng.'
         : 'Hãy giúp bạn đội viên vượt qua các rào chắn bằng cách gõ/bấm chọn đúng chữ cái tương ứng với tư thế cờ đang hiển thị.'
     );
     setMangNonHint('');
     setCurrentLetterIdx(0);
     setWordIdx(0);
-  }, [activeTab]);
+  };
 
   return (
-    <div className="w-full max-w-4xl bg-card border border-border/40 rounded-3xl apple-shadow p-6 sm:p-8 flex flex-col justify-between min-h-[580px]">
+    <div className="w-full max-w-4xl bg-card border border-border/40 rounded-3xl apple-shadow p-4 sm:p-8 flex flex-col justify-between min-h-[auto]">
       
       {/* Header */}
       <div className="mb-6 flex flex-col sm:flex-row sm:items-center justify-between border-b border-border/30 pb-4">
@@ -223,9 +225,9 @@ export const SemaphoreGame: React.FC = () => {
       </div>
 
       {/* TABS SELECTOR (Premium Apple Segmented Control) */}
-      <div className="flex bg-secondary p-1 rounded-2xl max-w-md mx-auto w-full mb-6">
+      <div className="flex bg-secondary p-1 rounded-2xl max-w-xs sm:max-w-md mx-auto w-full mb-6">
         <button
-          onClick={() => setActiveTab('study')}
+          onClick={() => changeTab('study')}
           className={`flex-1 py-2 text-xs sm:text-sm font-bold rounded-xl transition-all cursor-pointer ${
             activeTab === 'study'
               ? 'bg-card text-primary shadow-sm'
@@ -235,7 +237,7 @@ export const SemaphoreGame: React.FC = () => {
           Chế độ Học tập
         </button>
         <button
-          onClick={() => setActiveTab('challenge')}
+          onClick={() => changeTab('challenge')}
           className={`flex-1 py-2 text-xs sm:text-sm font-bold rounded-xl transition-all cursor-pointer ${
             activeTab === 'challenge'
               ? 'bg-card text-primary shadow-sm'
@@ -249,12 +251,22 @@ export const SemaphoreGame: React.FC = () => {
       <div className="flex-1 flex flex-col md:flex-row items-center justify-around gap-6">
         {/* KHU VỰC HIỂN THỊ NHÂN VẬT VẪY CỜ */}
         <div className="flex flex-col items-center">
-          <div className="bg-sky-100/35 border border-sky-100/50 p-4 rounded-3xl apple-shadow relative flex items-center justify-center min-w-[200px] min-h-[250px]">
+          <div className="bg-sky-100/35 border border-sky-100/50 p-2 sm:p-4 rounded-3xl apple-shadow relative flex items-center justify-center min-w-[160px] sm:min-w-[200px] min-h-[200px] sm:min-h-[250px]">
+            {/* Cỡ nhỏ cho mobile */}
             <SemaphoreCharacter
               leftAngle={currentAngles[0]}
               rightAngle={currentAngles[1]}
-              size={180}
-              className={`transition-all duration-300 ${
+              size={120}
+              className={`block sm:hidden transition-all duration-300 ${
+                isJumping ? '-translate-y-12 scale-95 duration-150 rotate-3' : 'translate-y-0'
+              }`}
+            />
+            {/* Cỡ lớn cho desktop */}
+            <SemaphoreCharacter
+              leftAngle={currentAngles[0]}
+              rightAngle={currentAngles[1]}
+              size={170}
+              className={`hidden sm:block transition-all duration-300 ${
                 isJumping ? '-translate-y-16 scale-95 duration-150 rotate-3' : 'translate-y-0'
               }`}
             />
@@ -342,7 +354,7 @@ export const SemaphoreGame: React.FC = () => {
               {activeTab === 'study' ? 'Nhấp vào chữ cái để xem tư thế:' : 'Hãy đoán chữ cái đang vẫy cờ:'}
             </h3>
             
-            <div className="grid grid-cols-6 sm:grid-cols-7 gap-1.5">
+            <div className="grid grid-cols-6 sm:grid-cols-7 gap-1 sm:gap-1.5">
               {Object.keys(SEMAPHORE_ALPHABET).map((letter) => {
                 const isSelected = letter === selectedLetter && activeTab === 'study';
                 return (
@@ -355,7 +367,7 @@ export const SemaphoreGame: React.FC = () => {
                         handleGuess(letter);
                       }
                     }}
-                    className={`apple-button h-8 sm:h-10 rounded-lg text-xs font-bold border flex items-center justify-center cursor-pointer ${
+                    className={`apple-button h-8 xs:h-9 sm:h-10 rounded-lg text-[10px] sm:text-xs font-bold border flex items-center justify-center cursor-pointer ${
                       isSelected
                         ? 'bg-pink-600 text-white border-transparent shadow-sm'
                         : 'bg-card border-border/50 text-primary hover:border-pink-500'
@@ -397,7 +409,7 @@ export const SemaphoreGame: React.FC = () => {
 
         {activeTab === 'study' && (
           <button
-            onClick={() => setActiveTab('challenge')}
+            onClick={() => changeTab('challenge')}
             className="apple-button w-full sm:w-auto px-6 py-2.5 bg-primary text-primary-foreground hover:opacity-90 font-semibold rounded-xl text-sm apple-shadow cursor-pointer"
           >
             Tiến vào Vượt rào

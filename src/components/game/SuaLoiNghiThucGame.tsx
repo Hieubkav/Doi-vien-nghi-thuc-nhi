@@ -102,7 +102,7 @@ export const SuaLoiNghiThucGame: React.FC = () => {
   };
 
   return (
-    <div className="w-full max-w-4xl bg-card border border-border/40 rounded-3xl apple-shadow p-6 sm:p-8 flex flex-col justify-between min-h-[580px]">
+    <div className="w-full max-w-4xl bg-card border border-border/40 rounded-3xl apple-shadow p-4 sm:p-8 flex flex-col justify-between min-h-auto animate-fade-in">
       
       {/* Header */}
       <div className="mb-6 flex flex-col sm:flex-row sm:items-center justify-between border-b border-border/30 pb-4">
@@ -119,7 +119,7 @@ export const SuaLoiNghiThucGame: React.FC = () => {
         </div>
       </div>
 
-      <div className="flex-1 flex flex-col lg:flex-row items-center justify-around gap-6 my-4">
+      <div className="flex-1 flex flex-col lg:flex-row items-center justify-around gap-6 my-2">
         {/* HÌNH VẼ SVG HOẠT CẢNH CHÀO CỜ */}
         <div className="relative border-4 border-slate-700/25 rounded-2xl bg-sky-100/50 p-1 w-full max-w-lg aspect-[4/3] overflow-hidden apple-shadow">
           <svg

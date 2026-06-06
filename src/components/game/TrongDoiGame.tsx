@@ -134,6 +134,7 @@ export const TrongDoiGame: React.FC = () => {
   // Tạo âm thanh beep giả lập trống cái và trống con bằng Web Audio API
   const playBeepSound = (type: 'cai' | 'con') => {
     try {
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
       const AudioContext = window.AudioContext || (window as any).webkitAudioContext;
       if (!AudioContext) return;
       const ctx = new AudioContext();
@@ -206,7 +207,7 @@ export const TrongDoiGame: React.FC = () => {
   }, []);
 
   return (
-    <div className="w-full max-w-4xl bg-card border border-border/40 rounded-3xl apple-shadow p-6 sm:p-8 flex flex-col justify-between min-h-[550px]">
+    <div className="w-full max-w-4xl bg-card border border-border/40 rounded-3xl apple-shadow p-4 sm:p-8 flex flex-col justify-between min-h-auto">
       
       {/* Header */}
       <div className="mb-6 flex flex-col sm:flex-row sm:items-center justify-between border-b border-border/30 pb-4">
@@ -223,7 +224,7 @@ export const TrongDoiGame: React.FC = () => {
         </div>
       </div>
 
-      <div className="flex-1 flex flex-col md:flex-row items-center justify-around gap-8 my-4">
+      <div className="flex-1 flex flex-col md:flex-row items-center justify-around gap-6 my-2">
         {/* KHU VỰC TRỐNG ĐỘI SVG VÀ HIỆU ỨNG NHÁY */}
         <div className="flex flex-col items-center">
           <div className="relative w-48 h-48 flex items-center justify-center">
@@ -248,10 +249,8 @@ export const TrongDoiGame: React.FC = () => {
 
             {/* Vẽ chiếc trống Đội bằng SVG */}
             <svg
-              width="140"
-              height="140"
               viewBox="0 0 100 100"
-              className={`transition-transform duration-100 ${
+              className={`w-28 h-28 sm:w-36 sm:h-36 transition-transform duration-100 ${
                 activeBeatType === 'cai'
                   ? 'scale-95 rotate-3'
                   : activeBeatType === 'con'

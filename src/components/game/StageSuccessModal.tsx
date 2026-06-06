@@ -59,6 +59,7 @@ export const StageSuccessModal: React.FC<StageSuccessModalProps> = ({
   if (!isOpen) return null;
 
   // Lấy icon động từ Lucide Icons
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const IconComponent = (Icons as any)[badgeIcon] || Award;
 
   return (

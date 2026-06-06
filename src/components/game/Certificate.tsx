@@ -1,12 +1,11 @@
 'use client';
 
 import React from 'react';
-import { useGame, STAGES, BADGES } from '@/context/GameContext';
-import { Sparkles, Printer, RefreshCw, Award, ArrowLeft } from 'lucide-react';
-import * as Icons from 'lucide-react';
+import { useGame } from '@/context/GameContext';
+import { Printer, RefreshCw, ArrowLeft } from 'lucide-react';
 
 export const Certificate: React.FC = () => {
-  const { playerName, playerClass, totalStars, badges, resetGame, goToStage } = useGame();
+  const { playerName, playerClass, totalStars, resetGame, goToStage } = useGame();
 
   const handlePrint = () => {
     window.print();
@@ -24,7 +23,7 @@ export const Certificate: React.FC = () => {
       {/* KHUNG GIẤY CHỨNG NHẬN IN ĐƯỢC (Bản in ẩn các nút điều khiển qua CSS print) */}
       <div 
         id="certificate-print-area" 
-        className="w-full max-w-3xl aspect-[1.414/1] bg-amber-50/20 border-[12px] border-double border-amber-500/30 rounded-3xl p-8 sm:p-12 flex flex-col justify-between text-center relative overflow-hidden bg-[radial-gradient(ellipse_at_center,_var(--tw-gradient-stops))] from-white via-amber-50/10 to-amber-100/5 shadow-2xl"
+        className="w-full max-w-3xl aspect-auto sm:aspect-[1.414/1] py-8 px-4 sm:p-12 bg-amber-50/20 border-[8px] sm:border-[12px] border-double border-amber-500/30 rounded-3xl flex flex-col justify-between text-center relative overflow-hidden bg-[radial-gradient(ellipse_at_center,_var(--tw-gradient-stops))] from-white via-amber-50/10 to-amber-100/5 shadow-2xl"
       >
         {/* Nền chìm Huy hiệu Đội vẽ bằng SVG mờ */}
         <div className="absolute inset-0 flex items-center justify-center pointer-events-none opacity-4">
@@ -36,64 +35,64 @@ export const Certificate: React.FC = () => {
         </div>
 
         {/* Góc trang trí vàng kim */}
-        <div className="absolute top-4 left-4 w-12 h-12 border-t-4 border-l-4 border-amber-500/40 rounded-tl-xl pointer-events-none"></div>
-        <div className="absolute top-4 right-4 w-12 h-12 border-t-4 border-r-4 border-amber-500/40 rounded-tr-xl pointer-events-none"></div>
-        <div className="absolute bottom-4 left-4 w-12 h-12 border-b-4 border-l-4 border-amber-500/40 rounded-bl-xl pointer-events-none"></div>
-        <div className="absolute bottom-4 right-4 w-12 h-12 border-b-4 border-r-4 border-amber-500/40 rounded-br-xl pointer-events-none"></div>
+        <div className="absolute top-4 left-4 w-8 h-8 sm:w-12 sm:h-12 border-t-4 border-l-4 border-amber-500/40 rounded-tl-xl pointer-events-none"></div>
+        <div className="absolute top-4 right-4 w-8 h-8 sm:w-12 sm:h-12 border-t-4 border-r-4 border-amber-500/40 rounded-tr-xl pointer-events-none"></div>
+        <div className="absolute bottom-4 left-4 w-8 h-8 sm:w-12 sm:h-12 border-b-4 border-l-4 border-amber-500/40 rounded-bl-xl pointer-events-none"></div>
+        <div className="absolute bottom-4 right-4 w-8 h-8 sm:w-12 sm:h-12 border-b-4 border-r-4 border-amber-500/40 rounded-br-xl pointer-events-none"></div>
 
         {/* Header giấy chứng nhận */}
         <div className="space-y-1 sm:space-y-2">
-          <p className="text-[10px] sm:text-xs font-bold uppercase tracking-widest text-red-600">
+          <p className="text-[8px] xs:text-[9px] sm:text-xs font-bold uppercase tracking-widest text-red-600">
             Hội đồng Đội Thiếu niên Tiền phong Hồ Chí Minh
           </p>
-          <h2 className="text-2xl sm:text-4xl font-extrabold text-amber-600 tracking-tight font-serif">
+          <h2 className="text-xl xs:text-2xl sm:text-4xl font-extrabold text-amber-600 tracking-tight font-serif">
             GIẤY CHỨNG NHẬN
           </h2>
-          <p className="text-[10px] sm:text-xs font-bold text-muted-foreground uppercase tracking-wider">
-            DANH HIỆU "ĐỘI VIÊN NGHI THỨC NHÍ"
+          <p className="text-[8px] xs:text-[9px] sm:text-xs font-bold text-muted-foreground uppercase tracking-wider">
+            {'DANH HIỆU "ĐỘI VIÊN NGHI THỨC NHÍ"'}
           </p>
         </div>
 
         {/* Nội dung trao tặng */}
-        <div className="my-4 space-y-2 sm:space-y-4">
-          <p className="text-xs sm:text-sm text-muted-foreground font-medium italic">
+        <div className="my-2 xs:my-3 sm:my-4 space-y-1.5 sm:space-y-4">
+          <p className="text-[10px] sm:text-sm text-muted-foreground font-medium italic">
             Ban Chỉ huy Liên đội trân trọng chứng nhận em:
           </p>
-          <h1 className="text-2xl sm:text-4xl font-black text-primary tracking-tight uppercase">
+          <h1 className="text-xl xs:text-2xl sm:text-4xl font-black text-primary tracking-tight uppercase">
             {playerName || 'Nguyễn Văn Đội Viên'}
           </h1>
           <p className="text-xs sm:text-sm text-primary font-bold">
             Chi đội lớp: <span className="underline decoration-amber-500 decoration-2">{playerClass || '3A'}</span>
           </p>
-          <p className="text-[11px] sm:text-xs text-muted-foreground max-w-lg mx-auto leading-relaxed">
-            Đã hoàn thành xuất sắc toàn bộ 8 trạm thử thách kiểm tra Nghi thức Đội của game tương tác giáo dục <strong>"Sân Trường Nghi Thức Đội"</strong> với thành tích xuất sắc:
+          <p className="text-[10px] sm:text-xs text-muted-foreground max-w-lg mx-auto leading-relaxed px-2">
+            Đã hoàn thành xuất sắc toàn bộ 8 trạm thử thách kiểm tra Nghi thức Đội của game tương tác giáo dục <strong>&quot;Sân Trường Nghi Thức Đội&quot;</strong> với thành tích:
           </p>
           
           {/* Tổng số sao đạt được */}
-          <div className="inline-flex items-center space-x-2 bg-amber-500/10 border border-amber-500/20 px-4 py-2 rounded-2xl">
-            <span className="text-xs font-bold text-amber-700">Thành tích:</span>
-            <span className="text-xs font-extrabold text-amber-600">{totalStars} / 24 Sao Danh Dự</span>
+          <div className="inline-flex items-center space-x-2 bg-amber-500/10 border border-amber-500/20 px-3 py-1 sm:px-4 sm:py-2 rounded-2xl">
+            <span className="text-[10px] sm:text-xs font-bold text-amber-700">Thành tích:</span>
+            <span className="text-[10px] sm:text-xs font-extrabold text-amber-600">{totalStars} / 24 Sao Danh Dự</span>
           </div>
         </div>
 
         {/* Ký tên đóng dấu */}
-        <div className="flex justify-between items-end border-t border-amber-500/10 pt-4 mt-4">
+        <div className="flex justify-between items-end border-t border-amber-500/10 pt-2 mt-2 sm:pt-4 sm:mt-4">
           <div className="text-left space-y-1">
-            <span className="text-[9px] font-bold text-muted-foreground block uppercase">Ban Chỉ huy Liên đội</span>
-            <div className="h-6"></div> {/* Giả lập chữ ký */}
-            <span className="text-[10px] font-bold text-primary block">Liên đội Trưởng</span>
+            <span className="text-[8px] sm:text-[9px] font-bold text-muted-foreground block uppercase">Ban Chỉ huy Liên đội</span>
+            <div className="h-4 sm:h-6"></div> {/* Giả lập chữ ký */}
+            <span className="text-[9px] sm:text-[10px] font-bold text-primary block">Liên đội Trưởng</span>
           </div>
 
           {/* Dấu huy hiệu măng non tượng trưng */}
-          <div className="w-14 h-14 rounded-full border-2 border-red-500/30 flex items-center justify-center text-[10px] font-bold text-red-500/80 rotate-12 scale-90 sm:scale-100">
+          <div className="w-10 h-10 sm:w-14 sm:h-14 rounded-full border-2 border-red-500/30 flex items-center justify-center text-[8px] sm:text-[10px] font-bold text-red-500/80 rotate-12 scale-90 sm:scale-100">
             SẴN SÀNG
           </div>
 
           <div className="text-right space-y-1">
-            <span className="text-[9px] font-bold text-muted-foreground block uppercase">Cô Tổng phụ trách</span>
-            <span className="text-[9px] text-muted-foreground italic block">Bến Lức, ngày {todayStr}</span>
-            <div className="h-6"></div>
-            <span className="text-[10px] font-bold text-primary block">Hội đồng Đội</span>
+            <span className="text-[8px] sm:text-[9px] font-bold text-muted-foreground block uppercase">Cô Tổng phụ trách</span>
+            <span className="text-[8px] sm:text-[9px] text-muted-foreground italic block">Bến Lức, ngày {todayStr}</span>
+            <div className="h-4 sm:h-6"></div>
+            <span className="text-[9px] sm:text-[10px] font-bold text-primary block">Hội đồng Đội</span>
           </div>
         </div>
       </div>
@@ -144,6 +143,7 @@ export const Certificate: React.FC = () => {
             top: 0;
             width: 100%;
             height: auto;
+            aspect-ratio: 1.414 / 1 !important;
             border: 8px double rgba(245, 158, 11, 0.4);
             box-shadow: none;
             background: white !important;
