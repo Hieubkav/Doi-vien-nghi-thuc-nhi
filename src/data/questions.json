@@ -254,14 +254,14 @@
   {
     "id": "chd_q22",
     "num": 22,
-    "question": "Nước ta có bao nhiêu tỉnh, thành?",
+    "question": "Nước ta có bao nhiêu tỉnh thành?",
     "options": [
       "63",
       "58",
       "36",
       "34"
     ],
-    "correct_idx": 0
+    "correct_idx": 3
   },
   {
     "id": "chd_q23",
@@ -590,12 +590,12 @@
   {
     "id": "chd_q50",
     "num": 50,
-    "question": "Có mấy cấp Chỉ huy Đội?",
+    "question": "Có mấy yêu cầu đối với đội viên?",
     "options": [
-      "6 cấp",
-      "7 cấp",
-      "8 cấp",
-      "9 cấp"
+      "7 yêu cầu",
+      "8 yêu cầu",
+      "9 yêu cầu",
+      "10 yêu cầu"
     ],
     "correct_idx": 2
   },
@@ -770,7 +770,7 @@
   {
     "id": "chd_q65",
     "num": 65,
-    "question": "Chủ tịch Hội đồng Đội hiện nay là ai?",
+    "question": "Chủ tịch Hội đồng Đội tỉnh Tây Ninh hiện nay là ai?",
     "options": [
       "Đồng chí Trần Hải Phú",
       "Đồng chí Hồ Thị Thùy Trang",
